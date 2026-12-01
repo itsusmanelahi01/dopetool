@@ -199,7 +199,7 @@ body {
   overflow: hidden;
   position: relative;
 }
-#homeView, #clientView, #captionView, #autoCapView, #toolkitView, #textAnimView, #smoothView {
+#homeView, #clientView, #captionView, #autoCapView, #toolkitView, #textAnimView, #smoothView, #settingsView {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -2391,7 +2391,7 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 
 /* Gentle fade+rise when a tool view appears (replays on tab switch) */
 @keyframes dtViewIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-#homeView, #clientView, #captionView, #autoCapView, #toolkitView, #textAnimView, #smoothView {
+#homeView, #clientView, #captionView, #autoCapView, #toolkitView, #textAnimView, #smoothView, #settingsView {
   animation: dtViewIn 0.2s ease both;
 }
 
@@ -2675,3 +2675,95 @@ button:focus-visible, .ctxItem:focus-visible { outline: none; box-shadow: var(--
 .setBody .setFixes { min-height: 0; height: 120px; resize: vertical; flex: none; }
 /* While the step display runs, it replaces the plain progress line */
 .acSteps:not(.hidden) + #autoCapProgress { display: none; }
+
+/* ═══════════════ REVAMP · REFERENCE LOOK ═══════════════
+   Matches the approved mockup: calm neutral dark, one violet accent, flat
+   surfaces (no gradients/sheens), neutral quick bar, switches for toggles. */
+:root:not([data-theme]) {
+  --app: #0E0F14;
+  --bg: #0A0B0F;
+  --surface: #15171F;
+  --surface-2: #1C1F2A;
+  --surface-3: #252938;
+  --border: #262A38;
+  --border-soft: #1E212C;
+  --text: #E8E9F0;
+  --text-dim: #B4B8CC;
+  --text-faint: #8A8FA6;
+  --accent: #8B7CFF;
+  --accent-hover: #A99FFF;
+  --accent-weak: rgba(139,124,255,0.14);
+  --accent-soft: #211E38;
+  --accent-grad: #8B7CFF;
+  --on-accent: #0E0F14;
+  --glow: transparent;
+  --glow2: transparent;
+  --bg-top: #0E0F14;
+  --ring: 0 0 0 3px rgba(139,124,255,0.3);
+}
+body { background: var(--app); }
+
+/* Flat surfaces: drop the earlier sheen, gradients and drop shadows */
+.card, .clientCard, .captionStyleCard, .tkSection, .captionSettings,
+.smoothCanvasWrap, .acReviewList {
+  background-image: none; box-shadow: none;
+}
+.card:hover, .clientCard:hover, .captionStyleCard:hover, .tkSection:hover { box-shadow: none; transform: none; }
+
+/* Rail */
+#appRail { background: var(--bg); border-right: 1px solid var(--border-soft); }
+.railBrand { background: var(--accent); color: var(--on-accent); border-radius: 9px; box-shadow: none; font-weight: 700; }
+.railBtn.active { background: var(--surface-2); color: var(--accent); border-color: transparent; box-shadow: none; }
+.railBtn:hover { background: var(--surface-2); }
+.railBtn { color: var(--text-faint); }
+
+/* View headers: flat, clear type */
+.clientHeader { background: transparent; border-bottom: 0; padding: 14px 14px 8px; }
+.clientViewName { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+.clientViewCount { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+.topbar { background: transparent; border-bottom: 0; }
+
+/* Quick tools: one card, neutral icons; colour only on hover */
+#quickDock {
+  margin: 10px 12px 2px; background: var(--surface);
+  border: 1px solid var(--border-soft); border-radius: 12px; box-shadow: none;
+}
+.tkQuickBar { border-bottom: 1px solid var(--border-soft); padding: 8px; gap: 5px; }
+.tkQuickBar:last-of-type { border-bottom: 0; }
+.tkQuickBtn, .tkQuickBtn[data-cat] {
+  color: var(--text-dim); background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 8px; filter: none;
+}
+.tkQuickBtn:hover, .tkQuickBtn[data-cat]:hover { color: var(--accent-hover); border-color: var(--accent); background: var(--surface-3); filter: none; }
+.tkQuickSep { background: var(--border-soft); }
+
+/* Step numbers aren't in the new layout */
+.stepNum { display: none; }
+
+/* Toggles: checkbox rows become switches, text left, switch right */
+label.settingLabel { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 10px; flex: 1; cursor: pointer; }
+.settingRow input[type="checkbox"], .tkRow input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; margin: 0 !important; flex-shrink: 0;
+  width: 30px; height: 17px; border-radius: 9px; position: relative; cursor: pointer;
+  background: var(--surface-3); border: 1px solid var(--border); transition: background 0.15s, border-color 0.15s;
+}
+.settingRow input[type="checkbox"]::before, .tkRow input[type="checkbox"]::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--text-dim); transition: transform 0.15s, background 0.15s;
+}
+.settingRow input[type="checkbox"]:checked, .tkRow input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+.settingRow input[type="checkbox"]:checked::before, .tkRow input[type="checkbox"]:checked::before { transform: translateX(13px); background: var(--on-accent); }
+.settingRow input[type="checkbox"]:focus-visible { box-shadow: var(--ring); outline: none; }
+
+/* Settings rows: steady height and hairline dividers, like the mockup card */
+.captionSettings { padding: 2px 12px; gap: 0; }
+.captionSettings > .settingRow, .acAdvanced > .settingRow { min-height: 38px; border-bottom: 1px solid var(--border-soft); margin: 0; }
+.acAdvanced > summary { min-height: 38px; }
+
+/* Quick bar as an even grid: full rows, no orphans */
+.tkQuickBar { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 5px; padding: 8px; }
+.tkQuickBar .tkQuickBtn { width: auto; height: 30px; }
+.tkQuickBar .tkQuickSep, .tkQuickBar .tkQuickMiniSep { display: none; }
+#quickDock { margin: 8px 10px 2px; }
+/* One accent for every tool icon in the default theme too */
+:root:not([data-theme]) .tkSection { --tk-accent: var(--accent) !important; --tk-accent-bg: var(--accent-soft) !important; }

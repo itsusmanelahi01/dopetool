@@ -8,7 +8,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.37.0
+// DopeTool main.js — v2.37.1
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -416,7 +416,7 @@ function updateTopTabFades() {}
 // :root[data-theme="…"] palettes in style.css. Choice persists in localStorage
 // and is applied before first paint by a tiny inline script in index.html.
 var THEMES = [
-  { id: "",         name: "Midnight", bg: "#0c0e17", accent: "#5170ff" },
+  { id: "",         name: "Midnight", bg: "#0e0f14", accent: "#8b7cff" },
   { id: "dune",     name: "Dune",     bg: "#15110c", accent: "#e4d2a6" },
   { id: "graphite", name: "Graphite", bg: "#111316", accent: "#2dd4bf" },
   { id: "violet",   name: "Violet",   bg: "#141022", accent: "#a855f7" },

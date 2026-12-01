@@ -1,4 +1,8 @@
 {
+  "2.37.1": [
+    "Settings now scrolls.",
+    "The default Midnight theme now matches the new design: calm dark colours with one violet accent, flat cards, a tidy quick-tools card with even rows, one accent colour for all tool icons, clean headers, and switches instead of checkboxes."
+  ],
   "2.37.0": [
     "New Settings screen (sliders icon at the bottom of the rail): API keys, AI model, Roman Urdu spellings, ffmpeg, theme and About — all in one place. The old Auto Captions setup pop-up is gone.",
     "Auto Captions presets: pick “Reels · Hinglish lowercase” or “YouTube · English”, or save your own settings as a preset.",
