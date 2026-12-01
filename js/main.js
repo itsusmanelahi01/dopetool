@@ -8,7 +8,89 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.35.1
+// DopeTool main.js — v2.36.0
+
+// ---- DESIGN SYSTEM: icons, toasts, skeletons ----
+// One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
+// is filled in at load; in JS, dtIcon("name") returns the SVG markup.
+var DT_ICONS = {
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  sparkle: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  upload: '<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>'
+};
+function dtIcon(name, size) {
+  var s = size || 14;
+  return '<svg class="dtIcon" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="' + (name === "starFill" ? "currentColor" : "none") +
+    '" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    (DT_ICONS[name === "starFill" ? "star" : name] || "") + '</svg>';
+}
+function dtFillIcons(root) {
+  var els = (root || document).querySelectorAll("i[data-icon]");
+  for (var i = 0; i < els.length; i++) els[i].outerHTML = dtIcon(els[i].getAttribute("data-icon"), parseInt(els[i].getAttribute("data-size"), 10) || 14);
+}
+dtFillIcons();
+
+// Toasts: short messages that slide in above the bottom edge and fade out.
+// The old status lines (#toolkitOutput, #output) are watched, so every
+// existing message shows as a toast without touching each call site.
+function dtToastType(msg) {
+  if (/error|failed|couldn.?t|could not|not found|invalid|denied/i.test(msg)) return "error";
+  if (/^(no |select |please |open |pick |drop |enter )/i.test(msg)) return "warn";
+  if (/^✓|\b(added|applied|created|saved|imported|installed|copied|ran|done|ready)\b/i.test(msg)) return "ok";
+  return "info";
+}
+function dtToast(msg, type) {
+  msg = String(msg || "").replace(/^\s+|\s+$/g, "");
+  if (!msg) return;
+  type = type || dtToastType(msg);
+  msg = msg.replace(/^✓\s*/, "");
+  var host = document.getElementById("dtToasts");
+  if (!host) { host = document.createElement("div"); host.id = "dtToasts"; host.setAttribute("role", "status"); document.body.appendChild(host); }
+  while (host.children.length >= 3) host.removeChild(host.firstChild);
+  var t = document.createElement("div");
+  t.className = "dtToast dtToast-" + type;
+  var ic = { ok: "check", error: "alert", warn: "alert", info: "info" }[type];
+  t.innerHTML = '<span class="dtToastIcon">' + dtIcon(ic, 13) + '</span><span class="dtToastMsg"></span>';
+  t.querySelector(".dtToastMsg").textContent = msg;
+  host.appendChild(t);
+  var life = type === "error" ? 6000 : 2800;
+  setTimeout(function () { t.classList.add("dtToastOut"); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 260); }, life);
+  t.addEventListener("click", function () { if (t.parentNode) t.parentNode.removeChild(t); });
+}
+(function () {
+  // "Ready" and in-progress lines ("Saving…", "Capturing...") stay quiet; the result that follows gets the toast.
+  var QUIET = /^ready$|(…|\.\.\.)$/i;
+  ["toolkitOutput", "output"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el || typeof MutationObserver === "undefined") return;
+    var last = "";
+    new MutationObserver(function () {
+      var m = (el.innerText || "").replace(/^\s+|\s+$/g, "");
+      if (!m || m === last || QUIET.test(m)) { last = m; return; }
+      last = m;
+      dtToast(m);
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+})();
+
+// Skeleton placeholders while something loads (instead of "Loading…" text).
+function dtSkeleton(count, kind) {
+  var n = count || 4, cls = kind === "list" ? "skelRow" : "skelCard", out = "";
+  for (var i = 0; i < n; i++) out += '<div class="skel ' + cls + '"><span class="skelLine"></span><span class="skelLine skelShort"></span></div>';
+  return '<div class="skelWrap skelWrap-' + (kind || "grid") + '" aria-label="Loading">' + out + '</div>';
+}
 
 var csInterface = new CSInterface();
 var currentTab = "colors";
@@ -463,7 +545,7 @@ var clientsLoaded = false;
 function loadAllClients(force, isRetry) {
   if (!force && clientsLoaded) { renderClientGrid(allClientsData); return; }
   var grid = document.getElementById("clientGrid");
-  grid.innerHTML = '<div style="color:#333348;padding:20px;text-align:center;font-size:11px;">Loading...</div>';
+  grid.innerHTML = dtSkeleton(6);
   var collections = ["colors","textstyles","effects","assets"];
   var clientMap = {};
   var pending = collections.length, anyFailed = false, firstErr = null;
@@ -726,7 +808,7 @@ function updateTabUI() {} // no-op: add buttons now live in section headers
 function loadClientLibrary() {
   if (!currentClient) return;
   var contentEl = document.getElementById("libraryContent");
-  contentEl.innerHTML = '<div style="color:#333348;padding:16px;text-align:center;font-size:11px;">Loading…</div>';
+  contentEl.innerHTML = dtSkeleton(6);
   clientData = {};
   var cats = LIB_SECTIONS.map(function (s) { return s.cat; });
   var pending = cats.length, failed = null;
@@ -899,7 +981,7 @@ function showCaptureForm(captured) {
       (captured.tracking ? ' · tr:' + captured.tracking : '') +
       (ec > 0 ? ' · ' + ec + ' fx' : '') + '</span>';
   } else if (currentTab === "effects") {
-    preview.innerHTML = '<span style="color:#9966ff;">⚡ ' + (captured.name || "Effect") + '</span>';
+    preview.innerHTML = '<span class="dtInline" style="color:var(--accent);">' + dtIcon("zap", 13) + ' ' + (captured.name || "Effect") + '</span>';
   }
   document.getElementById("newName").value = "";
   document.getElementById("newName").focus();
@@ -973,7 +1055,7 @@ document.getElementById("editSaveBtn").addEventListener("click", function () {
 // ---- CAPTION IMPORTER ----
 function loadCaptionStyles() {
   var grid = document.getElementById("captionStyleGrid");
-  grid.innerHTML = '<div style="color:#333348;font-size:11px;padding:8px;">Loading styles...</div>';
+  grid.innerHTML = dtSkeleton(4);
   selectedCaptionStyle = null;
 
   db.collection("textstyles").get()
@@ -1190,7 +1272,7 @@ function loadAutoCapStyles() {
   refreshGroqKeyState();
   acRefreshFfmpegState();
   acRenderUsage();
-  grid.innerHTML = '<div style="color:#333348;font-size:11px;padding:8px;">Loading styles...</div>';
+  grid.innerHTML = dtSkeleton(4);
   selectedAutoStyle = null;
   db.collection("textstyles").get().then(function (snapshot) {
     var styles = [];
@@ -1473,7 +1555,7 @@ function acUpdateSetupSummary(ff) {
   var el = document.getElementById("acSetupSummary");
   if (!el) return;
   var key = getGroqKey();
-  el.innerHTML = "Key " + (key ? "✓" : "✗") + " · ffmpeg " + (ff ? "✓" : "✗");
+  el.innerHTML = '<span class="dtInline">' + dtIcon(key ? "check" : "x", 11) + ' Key</span> · <span class="dtInline">' + dtIcon(ff ? "check" : "x", 11) + ' ffmpeg</span>';
   el.style.color = (key && ff) ? "#8fe0c0" : "#8888aa";
 }
 function acPrepareAudio(inputPath, cb) {
@@ -1876,7 +1958,7 @@ function acAddLearnedChip(from, to) {
   var x = document.createElement("button");
   x.className = "acLearnedX";
   x.title = "Forget this fix (it was a one-off correction)";
-  x.innerText = "✕";
+  x.innerHTML = dtIcon("x", 10);
   x.addEventListener("click", function () {
     ruForgetFix(from);
     chip.parentNode.removeChild(chip);
@@ -2727,7 +2809,7 @@ function makeAssetHandler(data) {
 
 // Small star marker for favorited items.
 function favMark(fav) {
-  return fav ? '<span class="favStar" title="Favorite">★</span>' : '';
+  return fav ? '<span class="favStar" title="Favorite">' + dtIcon("starFill", 11) + '</span>' : '';
 }
 
 // ---- RENDER ITEMS ----
@@ -2853,7 +2935,7 @@ function addLongPressHandler(element, entryRef, cat) {
 function showContextMenu(x, y) {
   document.getElementById("clientContextMenu").classList.add("hidden");
   var favBtn = document.getElementById("ctxFavorite");
-  if (favBtn) favBtn.innerText = (activeContextItem && activeContextItem.favorite) ? "☆ Unfavorite" : "⭐ Favorite";
+  if (favBtn) favBtn.innerHTML = dtIcon("star", 13) + ((activeContextItem && activeContextItem.favorite) ? " Unfavorite" : " Favorite");
   var menu = document.getElementById("contextMenu");
   menu.style.left = x + "px";
   menu.style.top = y + "px";
@@ -3691,7 +3773,7 @@ function smoothApply() {
 function loadSmoothPresets() {
   var host = document.getElementById("smoothSaved");
   if (!host) return;
-  host.innerHTML = '<div class="tkHint" style="padding:4px;">Loading…</div>';
+  host.innerHTML = dtSkeleton(3, "list");
   db.collection("smoothpresets").get()
     .then(function (snap) {
       var arr = [];
@@ -3863,7 +3945,7 @@ function taMotionClass(name) {
 function loadTextAnims() {
   var grid = document.getElementById("textAnimGrid");
   if (!grid) return;
-  grid.innerHTML = '<div class="emptyState">Loading…</div>';
+  grid.innerHTML = dtSkeleton(6);
   db.collection("animations").get().then(function (snap) {
     textAnimData = [];
     snap.forEach(function (doc) { var d = doc.data(); if (d.placeholder) return; textAnimData.push({ id: doc.id, data: d }); });

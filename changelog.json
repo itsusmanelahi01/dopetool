@@ -1,4 +1,10 @@
 {
+  "2.36.0": [
+    "New look, part 1: one clean icon set replaces the emojis, buttons come in three consistent styles, and the panel uses the Inter font.",
+    "Messages now pop up as small toasts at the bottom (green for done, yellow for a heads-up, red for errors) instead of a status line.",
+    "Loading shows placeholder cards instead of “Loading…” text.",
+    "Toolkit cards are calmer: no coloured stripes, clean titles."
+  ],
   "2.35.1": [
     "Retype a misspelled word in Review (or the Full transcript) and it is saved as a spelling fix right away — it is also fixed in the other captions, and applied every time after. Each saved fix shows as a chip; tap ✕ to forget a one-off correction."
   ],

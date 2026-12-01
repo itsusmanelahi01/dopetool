@@ -2521,3 +2521,115 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
   font-size: 10px; padding: 0 3px; line-height: 1;
 }
 .acLearnedX:hover { color: var(--text); }
+
+/* ═══════════════ REVAMP · DESIGN SYSTEM (phase 1) ═══════════════
+   One font, three button tiers, one icon set, toasts, skeletons. */
+:root {
+  --font: "Inter", "SF Pro Text", -apple-system, "Segoe UI", sans-serif;
+  --btn-h: 32px;
+  --btn-r: 9px;
+}
+body, button, input, select, textarea { font-family: var(--font); }
+body { font-feature-settings: "cv11", "ss01"; }
+
+/* Icons */
+.dtIcon { display: inline-block; vertical-align: -2px; flex-shrink: 0; }
+.dtInline { display: inline-flex; align-items: center; gap: 4px; }
+button .dtIcon, .ctxItem .dtIcon { margin-right: 6px; }
+button[aria-label] > .dtIcon:only-child { margin-right: 0; }
+.ctxItem { display: flex; align-items: center; }
+.favStar { color: #f5c451; display: inline-flex; }
+
+/* Buttons: primary (one per screen) */
+.importBtn,
+.formRow button:not(.btnSecondary),
+.addClientFormWrap .formRow button:not(.btnSecondary),
+#updateBanner button,
+.whatsNewCloseBtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--btn-h); padding: 0 14px;
+  border: 0; border-radius: var(--btn-r);
+  background: var(--accent); color: var(--on-accent);
+  font-size: 12px; font-weight: 600; letter-spacing: 0;
+  box-shadow: none; filter: none; cursor: pointer;
+}
+.importBtn:hover,
+.formRow button:not(.btnSecondary):hover,
+.addClientFormWrap .formRow button:not(.btnSecondary):hover,
+#updateBanner button:hover,
+.whatsNewCloseBtn:hover { background: var(--accent-hover); transform: none; box-shadow: none; filter: none; }
+
+/* Buttons: secondary (outline) */
+.btnSecondary, .formRow .btnSecondary,
+.srtBrowseBtn, .acSetupBtn, .miniBtn, .addClientBtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--btn-h); padding: 0 12px;
+  border: 1px solid var(--border); border-radius: var(--btn-r);
+  background: var(--surface-2); color: var(--text);
+  font-size: 12px; font-weight: 500; box-shadow: none; cursor: pointer;
+}
+.btnSecondary:hover, .formRow .btnSecondary:hover,
+.srtBrowseBtn:hover, .acSetupBtn:hover, .miniBtn:hover, .addClientBtn:hover {
+  background: var(--surface-3); border-color: var(--accent); color: var(--text);
+}
+.miniBtn { min-height: 28px; width: 28px; padding: 0; }
+.miniBtn:active { transform: none; }
+.miniBtn .dtIcon { margin-right: 0; }
+
+/* Buttons: ghost (text only) */
+.acLinkBtn {
+  display: inline-flex; align-items: center;
+  border: 0; background: transparent; padding: 4px 2px;
+  color: var(--accent-hover); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.acLinkBtn:hover { background: transparent; color: var(--text); border: 0; }
+
+button:focus-visible, .ctxItem:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* Old one-line status bars: messages now arrive as toasts */
+#toolkitOutput.quickStatus, #output.statusBar { display: none; }
+
+/* Toasts */
+#dtToasts {
+  position: fixed; left: 54px; right: 10px; bottom: 10px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+}
+.dtToast {
+  pointer-events: auto; cursor: pointer;
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 9px 11px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text); font-size: 11.5px; line-height: 1.4;
+  box-shadow: var(--shadow);
+  animation: dtToastIn 0.18s ease-out;
+}
+.dtToastIcon { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; align-items: center; justify-content: center; flex-shrink: 0; background: var(--accent-soft); color: var(--accent-hover); }
+.dtToast-ok .dtToastIcon { color: #6fcf97; background: rgba(111,207,151,0.14); }
+.dtToast-warn .dtToastIcon { color: #f2c94c; background: rgba(242,201,76,0.14); }
+.dtToast-error { border-color: rgba(255,93,108,0.45); }
+.dtToast-error .dtToastIcon { color: var(--danger); background: rgba(255,93,108,0.14); }
+.dtToastMsg { flex: 1; min-width: 0; word-break: break-word; padding-top: 1px; }
+.dtToastOut { opacity: 0; transform: translateY(4px); transition: opacity 0.24s ease, transform 0.24s ease; }
+@keyframes dtToastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Skeleton loaders */
+.skelWrap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; grid-column: 1 / -1; }
+.skelWrap-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.skel {
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+  padding: 10px; box-sizing: border-box; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border-soft);
+}
+.skelCard { height: 64px; }
+.skelRow { height: 38px; justify-content: center; }
+.skelLine { display: block; height: 8px; width: 62%; border-radius: 4px; background: var(--surface-3); animation: dtPulse 1.2s ease-in-out infinite; }
+.skelShort { width: 38%; height: 6px; opacity: 0.7; }
+.skelRow .skelShort { display: none; }
+@keyframes dtPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .skelLine, .dtToast { animation: none; } }
+
+/* Cards: one calm style — no coloured stripe, neutral titles; colour stays in the small icon tile */
+.tkSection { border-left: 1px solid var(--border-soft); border-radius: 12px; }
+.tkTitle { color: var(--text); font-weight: 600; letter-spacing: 0; }
+.tkIcon { border-radius: 7px; }
+.tkLabel, .captionLabel { letter-spacing: 0.06em; font-weight: 600; }

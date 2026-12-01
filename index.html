@@ -2,6 +2,8 @@
 <html>
 <head>
   <meta charset="UTF-8"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"/>
   <link rel="stylesheet" href="css/style.css"/>
   <script>
     /* Apply the saved theme before first paint (no flash of the default) */
@@ -119,7 +121,7 @@
       <span class="logo">Style <span class="logo-accent">Library</span></span>
       <input type="text" id="clientSearch" placeholder="Search clients..." />
     </div>
-    <div id="clientGrid" class="clientGrid">Loading...</div>
+    <div id="clientGrid" class="clientGrid"><div class="skelWrap skelWrap-grid" aria-label="Loading"><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div></div></div>
     <div class="homeFooter">
       <button id="addClientBtn" class="addClientBtn">+ Add New Client</button>
     </div>
@@ -173,7 +175,7 @@
         <select id="assetFilename" class="assetCategory">
           <option value="">Loading files…</option>
         </select>
-        <button id="assetRefreshBtn" class="miniBtn" title="Reload files from the release">↻</button>
+        <button id="assetRefreshBtn" class="miniBtn" title="Reload files from the release" aria-label="Reload files"><i data-icon="refresh"></i></button>
       </div>
       <input type="text" id="assetName" placeholder="Display name" />
       <select id="assetCategory" class="assetCategory">
@@ -181,7 +183,7 @@
         <option value="video">Video</option>
         <option value="template">Template (.aep)</option>
       </select>
-      <div class="formHint">Drop files on the repo's <b>assets</b> release, then hit ↻ to see them here.</div>
+      <div class="formHint">Drop files on the repo's <b>assets</b> release, then hit reload to see them here.</div>
       <div class="formRow">
         <button id="assetSaveBtn">Save</button>
         <button id="assetCancelBtn" class="btnSecondary">Cancel</button>
@@ -251,7 +253,7 @@
       </div>
     </div>
 
-    <div id="libraryContent" class="librarySections">Loading...</div>
+    <div id="libraryContent" class="librarySections"><div class="skelWrap skelWrap-grid" aria-label="Loading"><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div></div></div>
     <div id="shiftHint" class="shiftHint">Colors: Click = Fill · Shift+Click = Stroke</div>
   </div>
 
@@ -271,7 +273,7 @@
       <div class="captionSection">
         <div class="captionLabel"><span class="stepNum">1</span> SRT File</div>
         <div class="srtRow">
-          <div id="srtFilePath" class="srtFilePath">Drop a .srt here, or Browse →</div>
+          <div id="srtFilePath" class="srtFilePath">Drop a .srt here, or Browse</div>
           <button id="browseSrtBtn" class="srtBrowseBtn">Browse</button>
         </div>
       </div>
@@ -279,7 +281,7 @@
       <div class="captionSection">
         <div class="captionLabel"><span class="stepNum">2</span> Text Style <span style="color:#444458;font-weight:400;">— click to select</span></div>
         <div id="captionClientFilter" class="captionClientFilter"></div>
-        <div id="captionStyleGrid" class="captionStyleGrid">Loading styles...</div>
+        <div id="captionStyleGrid" class="captionStyleGrid"><div class="skelWrap skelWrap-grid" aria-label="Loading"><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div></div></div>
       </div>
 
       <div class="captionSection">
@@ -304,7 +306,7 @@
         </div>
       </div>
 
-      <button id="importCaptionsBtn" class="importBtn">↓ Import Captions into Active Comp</button>
+      <button id="importCaptionsBtn" class="importBtn"><i data-icon="download"></i>Import Captions into Active Comp</button>
       <div id="captionStatus" class="captionStatus">Ready</div>
 
     </div>
@@ -530,7 +532,7 @@
       </div>
     </div>
 
-    <div id="textAnimGrid" class="taGrid">Loading…</div>
+    <div id="textAnimGrid" class="taGrid"><div class="skelWrap skelWrap-grid" aria-label="Loading"><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div></div></div>
   </div>
 
   <!-- ═══════════════════════════════════════ -->
@@ -547,7 +549,7 @@
     <div class="captionBody">
 
       <div class="acSetupRow">
-        <button id="acSetupOpen" class="acSetupBtn">⚙ Setup — API key &amp; ffmpeg</button>
+        <button id="acSetupOpen" class="acSetupBtn"><i data-icon="settings"></i>Setup — API key &amp; ffmpeg</button>
         <span id="acSetupSummary" class="tkHint"></span>
       </div>
       <div id="acUsage" class="acUsage"></div>
@@ -555,7 +557,7 @@
       <div class="captionSection">
         <div class="captionLabel"><span class="stepNum">1</span> Audio or Video</div>
         <div class="srtRow">
-          <div id="autoCapFile" class="srtFilePath">Drop audio/video here, or Browse →</div>
+          <div id="autoCapFile" class="srtFilePath">Drop audio/video here, or Browse</div>
           <button id="autoCapBrowse" class="srtBrowseBtn">Browse</button>
         </div>
       </div>
@@ -563,7 +565,7 @@
       <div class="captionSection">
         <div class="captionLabel"><span class="stepNum">2</span> Text Style <span style="color:#444458;font-weight:400;">— click to select</span></div>
         <div id="autoCapClientFilter" class="captionClientFilter"></div>
-        <div id="autoCapStyleGrid" class="captionStyleGrid">Loading styles...</div>
+        <div id="autoCapStyleGrid" class="captionStyleGrid"><div class="skelWrap skelWrap-grid" aria-label="Loading"><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div></div></div>
       </div>
 
       <div class="captionSection">
@@ -658,19 +660,19 @@
         </div>
       </div>
 
-      <button id="autoCapRunBtn" class="importBtn">✨ Transcribe</button>
+      <button id="autoCapRunBtn" class="importBtn"><i data-icon="sparkle"></i>Transcribe</button>
       <div id="autoCapProgress" class="captionStatus">Ready</div>
 
       <div id="autoCapReview" class="captionSection hidden">
         <div class="acReviewHead">
           <div class="captionLabel">Review &amp; Edit <span style="color:var(--text-faint);font-weight:400;">— fix any wrong words, then create</span></div>
-          <button id="autoCapTranscriptBtn" class="acLinkBtn">📄 Full transcript</button>
+          <button id="autoCapTranscriptBtn" class="acLinkBtn"><i data-icon="file"></i>Full transcript</button>
         </div>
         <div class="tkHint" style="margin:0 0 6px;">Retype a misspelled word and it's saved as a spelling fix — fixed in the other captions too, and every time after.</div>
         <div id="acLearnedBar" class="acLearnedBar hidden"></div>
         <div id="autoCapReviewList" class="acReviewList"></div>
         <div class="acReviewActions">
-          <button id="autoCapCreateBtn" class="importBtn">↓ Create Captions</button>
+          <button id="autoCapCreateBtn" class="importBtn"><i data-icon="download"></i>Create Captions</button>
           <button id="autoCapReviewCancel" class="btnSecondary">Start over</button>
         </div>
       </div>
@@ -719,7 +721,7 @@
 
       <div class="acModalLabel" style="margin-top:16px;">ffmpeg <span id="acFfmpegState" class="tkHint"></span></div>
       <div class="tkHint acKeyHint">Compresses big files &amp; pulls audio out of video. One-click install downloads a private copy just for DopeTool — no admin rights needed.</div>
-      <button id="acFfmpegInstall" class="acSetupBtn" style="width:100%;margin-top:8px;">⬇ Install ffmpeg for DopeTool</button>
+      <button id="acFfmpegInstall" class="acSetupBtn" style="width:100%;margin-top:8px;"><i data-icon="download"></i>Install ffmpeg for DopeTool</button>
       <div id="acFfmpegProgress" class="tkHint acKeyHint"></div>
 
       <button id="acSetupClose" class="whatsNewCloseBtn" style="margin-top:18px;">Done</button>
@@ -733,7 +735,7 @@
       <div class="tkHint acKeyHint">Edit here if you like — one caption per line. Changes sync back to the captions.</div>
       <textarea id="acTranscriptText" class="acTranscriptText" spellcheck="false"></textarea>
       <div class="acReviewActions">
-        <button id="acTranscriptCopy" class="importBtn">⧉ Copy all</button>
+        <button id="acTranscriptCopy" class="importBtn"><i data-icon="copy"></i>Copy all</button>
         <button id="acTranscriptApply" class="btnSecondary">Apply changes</button>
         <button id="acTranscriptClose" class="btnSecondary">Close</button>
       </div>
@@ -742,15 +744,15 @@
 
   <!-- Context menu -->
   <div id="contextMenu" class="contextMenu hidden">
-    <div id="ctxFavorite" class="ctxItem">⭐ Favorite</div>
-    <div id="ctxEdit" class="ctxItem">✏️ Edit</div>
-    <div id="ctxDelete" class="ctxItem ctxDelete">🗑 Delete</div>
+    <div id="ctxFavorite" class="ctxItem"><i data-icon="star"></i>Favorite</div>
+    <div id="ctxEdit" class="ctxItem"><i data-icon="edit"></i>Edit</div>
+    <div id="ctxDelete" class="ctxItem ctxDelete"><i data-icon="trash"></i>Delete</div>
   </div>
 
   <!-- Client context menu -->
   <div id="clientContextMenu" class="contextMenu hidden">
-    <div id="ctxClientRename" class="ctxItem">✏️ Rename</div>
-    <div id="ctxClientDelete" class="ctxItem ctxDelete">🗑 Delete Client</div>
+    <div id="ctxClientRename" class="ctxItem"><i data-icon="edit"></i>Rename</div>
+    <div id="ctxClientDelete" class="ctxItem ctxDelete"><i data-icon="trash"></i>Delete Client</div>
   </div>
 
   <!-- Client rename form -->
