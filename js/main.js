@@ -1,14 +1,19 @@
 window.onerror = function(msg, url, line, col, error) {
-  var out = document.getElementById("output") || document.getElementById("hubVersion");
-  if (out) {
-    out.style.color = "#ff5566";
-    out.innerText = "JS ERROR line " + line + ": " + msg;
-  }
-  console.log("JS ERROR line " + line + ": " + msg);
+  var text = "JS ERROR line " + line + ": " + msg;
+  console.log(text);
+  // The old status line is hidden, so show it as a toast (or a plain banner
+  // if the error happens before the toast code has loaded).
+  try {
+    if (typeof dtToast === "function") { dtToast(text, "error"); return false; }
+    var bar = document.createElement("div");
+    bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:8px 12px;background:#2a1218;color:#ff8a95;font:11px sans-serif;";
+    bar.textContent = text;
+    (document.body || document.documentElement).appendChild(bar);
+  } catch (e) {}
   return false;
 };
 
-// DopeTool main.js — v2.37.1
+// DopeTool main.js — v2.37.2
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -164,6 +169,16 @@ function getChannel() {
 var CHANNEL = getChannel();
 var GITHUB_BRANCH = CHANNEL.branch;
 var GITHUB_RAW_BASE = "https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH;
+
+// ---- INIT: version + update check ----
+// Registered this early on purpose: if anything later in this file ever
+// throws, the update banner still shows, so a fix can always be installed.
+// Also re-checks every 30 minutes for panels that stay open all day.
+window.addEventListener("DOMContentLoaded", function () {
+  try { showVersion(); } catch (e) {}
+  setTimeout(checkForUpdate, 1000);
+  setInterval(checkForUpdate, 30 * 60 * 1000);
+});
 
 // ---- PATH UTILITIES ----
 // Always convert to forward slashes for ExtendScript File() — works on Mac and Windows
@@ -3281,12 +3296,6 @@ function finishUpdate(newVersion, banner, failed) {
   }
 }
 
-// ---- INIT ----
-window.addEventListener("DOMContentLoaded", function () {
-  showVersion();
-  setTimeout(checkForUpdate, 1000);
-  // The rail nav already loads the starting tab's data (loadForTab).
-});
 
 // ---- FONT AUTO-INSTALLATION ----
 var GITHUB_FONTS_BASE = GITHUB_RAW_BASE + "/fonts";

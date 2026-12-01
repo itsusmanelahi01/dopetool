@@ -1,4 +1,8 @@
 {
+  "2.37.2": [
+    "The Update button now always appears when a new version is out — even if something else in the panel has a problem — and an open panel checks again every 30 minutes.",
+    "Errors show as a red message again (they were hidden with the old status line)."
+  ],
   "2.37.1": [
     "Settings now scrolls.",
     "The default Midnight theme now matches the new design: calm dark colours with one violet accent, flat cards, a tidy quick-tools card with even rows, one accent colour for all tool icons, clean headers, and switches instead of checkboxes."
