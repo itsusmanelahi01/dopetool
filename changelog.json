@@ -1,4 +1,10 @@
 {
+  "2.38.0": [
+    "Closer to the new design: the quick tools card now has two labelled groups — Quick (with the current duration and the settings gear) and Align — in even rows.",
+    "Slimmer rail with icon-only buttons (hover for the name).",
+    "Toolkit tools sit in one list card with thin dividers.",
+    "Settings is more compact: keys show Add key / Change instead of always-open fields, spellings show a short list with “Edit all”, and themes are colour tiles."
+  ],
   "2.37.2": [
     "The Update button now always appears when a new version is out — even if something else in the panel has a problem — and an open panel checks again every 30 minutes.",
     "Errors show as a red message again (they were hidden with the old status line)."

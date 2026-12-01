@@ -2767,3 +2767,49 @@ label.settingLabel { display: flex; flex-direction: row-reverse; align-items: ce
 #quickDock { margin: 8px 10px 2px; }
 /* One accent for every tool icon in the default theme too */
 :root:not([data-theme]) .tkSection { --tk-accent: var(--accent) !important; --tk-accent-bg: var(--accent-soft) !important; }
+
+/* ═══ REVAMP · CLOSER TO THE MOCKUP ═══ */
+/* Quick tools: labelled groups, fixed 8-column grid */
+#quickDock { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.qdHead { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.qdLabel { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.qdMeta { font-size: 10.5px; color: var(--text-faint); margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qdGear { width: 24px !important; height: 24px !important; border: 0 !important; background: transparent !important; color: var(--text-faint) !important; }
+.qdGear:hover, .qdGear.on { color: var(--accent-hover) !important; }
+.tkQuickBar.qdGrid { grid-template-columns: repeat(8, minmax(0, 1fr)); padding: 0; border: 0; gap: 5px; }
+.qdGrid .tkQuickBtn { height: 32px; }
+.qdDivider { height: 1px; background: var(--border-soft); }
+#quickDock .tkQuickSettings { border-top: 1px solid var(--border-soft); padding-top: 8px; }
+
+/* Rail: icons only, 36px targets */
+#appRail { flex: 0 0 48px; align-items: center; padding: 10px 0; gap: 4px; }
+.railBrand { width: 30px; height: 30px; margin-bottom: 8px; font-size: 14px; }
+.railTabs { align-items: center; gap: 4px; }
+.railBtn { width: 36px; height: 36px; padding: 0; border-radius: 9px; }
+.railBtn svg { width: 18px; height: 18px; }
+.railLabel { display: none; }
+.railReload { margin-top: 0; }
+.railScriptBtn { border-style: dashed; }
+#dtToasts { left: 58px; }
+
+/* Toolkit: one list card with hairline dividers */
+.toolkitBody { gap: 0; }
+.toolkitBody > .tkSearch { margin-bottom: 12px; }
+.toolkitBody > .tkSection { border-radius: 0; border-top-width: 0; }
+.toolkitBody > .tkSearch + .tkSection, .toolkitBody > .tkSection:first-of-type { border-top-width: 1px; border-radius: 12px 12px 0 0; }
+.toolkitBody > .tkSection:last-of-type { border-radius: 0 0 12px 12px; }
+.toolkitBody > .tkSection.tkHiddenSearch + .tkSection { border-top-width: 1px; }
+.tkSection { padding: 10px 12px; }
+
+/* Settings: compact key rows, spelling preview, theme tiles */
+.setKeyRight { display: flex; align-items: center; gap: 8px; }
+.setSmallBtn { min-height: 26px !important; padding: 0 10px !important; font-size: 11.5px !important; }
+.setFixRow { padding: 8px 0; font-size: 12px; color: var(--text); }
+.setFixFrom { color: var(--text-dim); }
+.setEditAll { padding: 9px 0; }
+.setThemes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.setThemes .themeRow { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; position: relative; }
+.setThemes .themeSwatch { width: 100%; height: 34px; border-radius: 7px; }
+.setThemes .themeSwatchDot { width: 10px; height: 10px; left: 6px; right: auto; bottom: 6px; }
+.setThemes .themeName { font-size: 10.5px; text-align: center; }
+.setThemes .themeCheck { position: absolute; top: 9px; right: 9px; }

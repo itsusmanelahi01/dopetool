@@ -13,7 +13,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.37.2
+// DopeTool main.js — v2.38.0
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -2669,10 +2669,67 @@ function autoCapRun() {
     var f = ruActiveFixes(), lines = [];
     for (var k in f) if (f.hasOwnProperty(k)) lines.push(k + " = " + f[k]);
     ruBox.value = lines.join("\n");
+    // Compact preview: first few fixes as rows, the full list behind "Edit all".
+    var prev = document.getElementById("acRuPreview"), cnt = document.getElementById("acRuCount");
+    if (cnt) cnt.innerText = lines.length ? lines.length + " saved" : "";
+    if (prev) {
+      prev.innerHTML = "";
+      var keys = Object.keys(f).slice(0, 3);
+      if (!keys.length) prev.innerHTML = '<div class="setItem setItemHint">No spellings yet — retype a word in Review, or add them here.</div>';
+      keys.forEach(function (k2, i) {
+        if (i) { var d = document.createElement("div"); d.className = "setDivider"; prev.appendChild(d); }
+        var row = document.createElement("div");
+        row.className = "setItem setItemRow setFixRow";
+        var a = document.createElement("span"); a.className = "setFixFrom"; a.textContent = k2;
+        var b = document.createElement("span"); b.textContent = f[k2];
+        row.appendChild(a); row.appendChild(b);
+        prev.appendChild(row);
+      });
+    }
   }
+  var ruEdit = document.getElementById("acRuEditAll");
+  if (ruEdit) ruEdit.addEventListener("click", function () {
+    var ed = document.getElementById("acRuEditor");
+    if (!ed) return;
+    ed.classList.toggle("hidden");
+    ruEdit.innerText = ed.classList.contains("hidden") ? "Edit all spellings" : "Close editor";
+    if (!ed.classList.contains("hidden")) ruBox.focus();
+  });
+
+  // Key rows: show the input only when adding or changing a key.
+  function keyRow(btnId, rowId, has) {
+    var b = document.getElementById(btnId), r = document.getElementById(rowId);
+    if (!b || !r) return;
+    b.innerText = r.classList.contains("hidden") ? (has() ? "Change" : "Add key") : "Close";
+  }
+  function syncKeyRows() {
+    keyRow("groqKeyToggle", "groqKeyRow", function () { return !!getGroqKey(); });
+    keyRow("claudeKeyToggle", "claudeKeyRow", function () { return !!getClaudeKey(); });
+  }
+  [["groqKeyToggle", "groqKeyRow", "autoCapKey"], ["claudeKeyToggle", "claudeKeyRow", "acClaudeKey"]].forEach(function (t) {
+    var b = document.getElementById(t[0]);
+    if (b) b.addEventListener("click", function () {
+      var r = document.getElementById(t[1]);
+      r.classList.toggle("hidden");
+      syncKeyRows();
+      if (!r.classList.contains("hidden")) { var inp = document.getElementById(t[2]); if (inp) inp.focus(); }
+    });
+  });
+  ["autoCapKeySave", "acClaudeKeySave"].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener("click", function () {
+      setTimeout(function () {
+        var r = document.getElementById(id === "autoCapKeySave" ? "groqKeyRow" : "claudeKeyRow");
+        if (r) r.classList.add("hidden");
+        syncKeyRows();
+      }, 0);
+    });
+  });
+  syncKeyRows();
   loadRuBox();
   // Settings view refresh: key states, ffmpeg, spellings, version.
   window.dtSettingsRefresh = function () {
+    syncKeyRows();
     refreshGroqKeyState();
     acRefreshFfmpegState();
     refreshClaudeKeyState();
@@ -3656,7 +3713,7 @@ function tkEval(script) {
 
 // ---- TOOLKIT quick animation presets (fade/slide/scale + settings) ----
 (function () {
-  var bar = document.querySelector(".tkQuickBar");
+  var bar = document.getElementById("quickDock"); // both quick groups (Quick + Align)
   if (!bar) return;
   var DEF = { durationFrames: 15, slideDist: 200, easeOut: 30, easeIn: 70, fadeMode: "keyframes" };
 
@@ -3697,6 +3754,10 @@ function tkEval(script) {
     try { localStorage.setItem("dopetool_anim_settings", JSON.stringify(s)); } catch (e) {}
   }
   [fD, fS, fEo, fEi, fFm].forEach(function (el) { if (el) el.addEventListener("change", saveAnimSettings); });
+  // Header meta: current duration, kept in sync with the settings panel.
+  function showDuration() { var m = document.getElementById("qdDuration"); if (m) m.innerText = "Duration " + (parseFloat(fD && fD.value) || DEF.durationFrames) + "f"; }
+  showDuration();
+  if (fD) fD.addEventListener("change", showDuration);
 
   // Settings toggle
   var gear = document.getElementById("tkAnimSettingsBtn");

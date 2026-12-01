@@ -32,8 +32,13 @@
     <div id="appMain">
     <!-- Persistent quick toolkit — visible on every tab -->
     <div id="quickDock">
-      <!-- Quick animation presets (always on top) -->
-      <div class="tkQuickBar">
+      <!-- Quick tools: two labelled groups (Quick / Align) -->
+      <div class="qdHead"><span class="qdLabel">Quick</span><span id="qdDuration" class="qdMeta"></span>
+        <button class="tkQuickBtn tkQuickGear qdGear" id="tkAnimSettingsBtn" data-tip="Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+      <div class="tkQuickBar qdGrid">
         <button class="tkQuickBtn" data-cat="fade" data-preset="fadeIn" data-tip="Fade In">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
         </button>
@@ -71,7 +76,10 @@
         <button class="tkQuickBtn" data-cat="trim" data-preset="trimOff" data-tip="Trim Off (draw out)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H10"/><path d="M10 8l-4 4 4 4"/><path d="M3 5v14" stroke-dasharray="2.5 2.5"/></svg>
         </button>
-        <span class="tkQuickSep"></span>
+      </div>
+      <div class="qdDivider"></div>
+      <div class="qdHead"><span class="qdLabel">Align</span><span class="qdMeta">1 layer → comp · more → selection</span></div>
+      <div class="tkQuickBar qdGrid">
         <button class="tkQuickBtn" data-cat="align" data-align="left" data-tip="Align Left">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="4" y2="20"/><rect x="7" y="6.5" width="11" height="3.6" rx="1"/><rect x="7" y="13.9" width="7" height="3.6" rx="1"/></svg>
         </button>
@@ -96,10 +104,6 @@
         </button>
         <button class="tkQuickBtn" data-cat="align" data-dist="v" data-tip="Distribute Vertically">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="2.5" width="9" height="3.4" rx="1"/><rect x="7.5" y="10.3" width="9" height="3.4" rx="1"/><rect x="7.5" y="18.1" width="9" height="3.4" rx="1"/></svg>
-        </button>
-        <span class="tkQuickSpacer"></span>
-        <button class="tkQuickBtn tkQuickGear" id="tkAnimSettingsBtn" data-tip="Settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </div>
       <div id="tkAnimSettings" class="tkQuickSettings hidden">
@@ -722,24 +726,28 @@
         <div class="captionLabel">API keys</div>
         <div class="setCard">
           <div class="setItem">
-            <div class="setItemHead"><span class="setItemName">Groq</span><span id="autoCapKeyState" class="tkHint"></span></div>
-            <div class="setItemHint">Transcription &amp; AI · free key from <b>console.groq.com/keys</b></div>
-            <div class="srtRow">
+            <div class="setItemHead">
+              <div><div class="setItemName">Groq</div><div class="setItemHint">Transcription &amp; AI · free</div></div>
+              <div class="setKeyRight"><span id="autoCapKeyState" class="tkHint"></span><button id="groqKeyToggle" class="srtBrowseBtn setSmallBtn">Add key</button></div>
+            </div>
+            <div id="groqKeyRow" class="srtRow hidden">
               <input type="password" id="autoCapKey" class="settingInput acKeyInput" placeholder="gsk_..." aria-label="Groq API key" />
               <button id="autoCapKeySave" class="srtBrowseBtn">Save</button>
             </div>
           </div>
           <div class="setDivider"></div>
           <div class="setItem">
-            <div class="setItemHead"><span class="setItemName">Claude</span><span id="acClaudeKeyState" class="tkHint"></span></div>
-            <div class="setItemHint">Optional · only for the Claude models · <b>platform.claude.com</b>, paid per use</div>
-            <div class="srtRow">
+            <div class="setItemHead">
+              <div><div class="setItemName">Claude</div><div class="setItemHint">Roman Urdu · optional, paid per use</div></div>
+              <div class="setKeyRight"><span id="acClaudeKeyState" class="tkHint"></span><button id="claudeKeyToggle" class="srtBrowseBtn setSmallBtn">Add key</button></div>
+            </div>
+            <div id="claudeKeyRow" class="srtRow hidden">
               <input type="password" id="acClaudeKey" class="settingInput acKeyInput" placeholder="sk-ant-..." aria-label="Claude API key" />
               <button id="acClaudeKeySave" class="srtBrowseBtn">Save</button>
             </div>
           </div>
         </div>
-        <div class="setFoot">Keys are stored only on this computer.</div>
+        <div class="setFoot">Free Groq key: <b>console.groq.com/keys</b> · Claude: <b>platform.claude.com</b>. Keys stay on this computer.</div>
       </section>
 
       <section class="setSection">
@@ -757,11 +765,18 @@
       </section>
 
       <section class="setSection">
-        <label class="captionLabel" for="acRuFixes">Roman Urdu spellings</label>
-        <textarea id="acRuFixes" class="acTranscriptText setFixes" spellcheck="false" placeholder="one per line:  wrong = right&#10;pta = pata"></textarea>
-        <div class="setRowEnd">
-          <span class="setFoot">Always applied. Words you retype in Review are added here.</span>
-          <button id="acRuFixesSave" class="srtBrowseBtn">Save</button>
+        <div class="setRowEnd"><label class="captionLabel" for="acRuFixes">Roman Urdu spellings</label><span id="acRuCount" class="setFoot"></span></div>
+        <div class="setCard">
+          <div id="acRuPreview"></div>
+          <div class="setDivider"></div>
+          <button id="acRuEditAll" class="acLinkBtn setEditAll">Edit all spellings</button>
+        </div>
+        <div id="acRuEditor" class="setSection hidden">
+          <textarea id="acRuFixes" class="acTranscriptText setFixes" spellcheck="false" placeholder="one per line:  wrong = right&#10;pta = pata"></textarea>
+          <div class="setRowEnd">
+            <span class="setFoot">Always applied. Words you retype in Review are added here.</span>
+            <button id="acRuFixesSave" class="srtBrowseBtn">Save</button>
+          </div>
         </div>
       </section>
 
