@@ -1,4 +1,10 @@
 {
+  "2.37.0": [
+    "New Settings screen (sliders icon at the bottom of the rail): API keys, AI model, Roman Urdu spellings, ffmpeg, theme and About — all in one place. The old Auto Captions setup pop-up is gone.",
+    "Auto Captions presets: pick “Reels · Hinglish lowercase” or “YouTube · English”, or save your own settings as a preset.",
+    "Auto Captions is tidier: only the main settings show; pauses, AI phrasing, text case and language live under Advanced.",
+    "Auto Captions now shows its progress in steps — Transcribe, Phrase, Romanize, Create — with a Cancel button."
+  ],
   "2.36.0": [
     "New look, part 1: one clean icon set replaces the emojis, buttons come in three consistent styles, and the panel uses the Inter font.",
     "Messages now pop up as small toasts at the bottom (green for done, yellow for a heads-up, red for errors) instead of a status line.",

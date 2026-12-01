@@ -2633,3 +2633,45 @@ button:focus-visible, .ctxItem:focus-visible { outline: none; box-shadow: var(--
 .tkTitle { color: var(--text); font-weight: 600; letter-spacing: 0; }
 .tkIcon { border-radius: 7px; }
 .tkLabel, .captionLabel { letter-spacing: 0.06em; font-weight: 600; }
+
+/* ═══ REVAMP · SETTINGS VIEW ═══ */
+.setBody { gap: 18px; padding: 12px; }
+.setSection { display: flex; flex-direction: column; gap: 7px; }
+.setCard { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 12px; padding: 0 12px; }
+.setItem { display: flex; flex-direction: column; gap: 6px; padding: 11px 0; }
+.setItemRow { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.setItemHead { display: flex; align-items: center; justify-content: space-between; }
+.setItemName { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.setItemHint, .setFoot { font-size: 10.5px; color: var(--text-dim); line-height: 1.45; }
+.setItemHint b, .setFoot b { color: var(--text); font-weight: 600; }
+.setDivider { height: 1px; background: var(--border-soft); }
+.setFull { width: 100%; box-sizing: border-box; }
+.setFixes { min-height: 120px; }
+.setRowEnd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.setCenter { text-align: center; margin-top: 6px; }
+.setThemes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.setThemes .themeRow { background: var(--surface); border: 1px solid var(--border-soft); padding: 8px; }
+.setThemes .themeRow.active { border-color: var(--accent); }
+.themeCheck { display: inline-flex; }
+
+/* ═══ REVAMP · AUTO CAPTIONS ═══ */
+.acSetupRow { justify-content: space-between; }
+.acSummaryHint { font-weight: 400; color: var(--text-faint); font-size: 10.5px; margin-left: 4px; }
+.acSteps {
+  background: var(--surface); border: 1px solid var(--border-soft); border-radius: 12px;
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.acSteps.hidden { display: none; }
+.acStepsHead { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; color: var(--text); }
+.acStepsBar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.acStepsBar span { height: 4px; border-radius: 2px; background: var(--surface-3); transition: background 0.2s; }
+.acStepsBar span.done { background: var(--accent); }
+.acStepsBar span.active { background: var(--accent); animation: dtPulse 1.2s ease-in-out infinite; }
+.acStepsNames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; font-size: 10px; color: var(--text-faint); }
+.acStepsNames span.active { color: var(--text); font-weight: 600; }
+#autoCapProgress:empty { display: none; }
+.setBody .acKeyInput, .setBody .settingInput, #acPresetName { text-align: left; }
+.setBody select.setFull, #acPreset { text-align: left; text-align-last: left; }
+.setBody .setFixes { min-height: 0; height: 120px; resize: vertical; flex: none; }
+/* While the step display runs, it replaces the plain progress line */
+.acSteps:not(.hidden) + #autoCapProgress { display: none; }

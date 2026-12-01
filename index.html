@@ -21,8 +21,8 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         <span class="railLabel">Script</span>
       </button>
-      <button id="themeBtn" class="railBtn railReload" title="Theme">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a6 6 0 0 0 6-6c0-4.9-4.5-8.6-10-8.6z"/></svg>
+      <button id="settingsBtn" class="railBtn railReload" title="Settings" aria-label="Settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
       </button>
       <button id="reloadBtn" class="railBtn railReload" title="Reload panel (re-loads code without closing)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
@@ -549,8 +549,21 @@
     <div class="captionBody">
 
       <div class="acSetupRow">
-        <button id="acSetupOpen" class="acSetupBtn"><i data-icon="settings"></i>Setup — API key &amp; ffmpeg</button>
         <span id="acSetupSummary" class="tkHint"></span>
+        <button id="acSetupOpen" class="acLinkBtn"><i data-icon="settings"></i>Keys &amp; models</button>
+      </div>
+
+      <div class="captionSection">
+        <label class="captionLabel" for="acPreset">Preset</label>
+        <div class="srtRow">
+          <select id="acPreset" class="settingInput acSelect setFull"></select>
+          <button id="acPresetSave" class="srtBrowseBtn">Save as…</button>
+        </div>
+        <div id="acPresetNameRow" class="srtRow hidden">
+          <input type="text" id="acPresetName" class="settingInput setFull" placeholder="Preset name, e.g. Client X reels" aria-label="Preset name" />
+          <button id="acPresetNameOk" class="srtBrowseBtn">Save</button>
+        </div>
+        <button id="acPresetDelete" class="acLinkBtn hidden">Delete this preset</button>
       </div>
       <div id="acUsage" class="acUsage"></div>
 
@@ -578,55 +591,6 @@
           </div>
           <div class="settingRow">
             <label class="settingLabel">
-              <input type="checkbox" id="autoCapAware" checked style="margin-right:6px;" />
-              Audio-aware breaks
-            </label>
-            <span class="acInfo" data-tip="Ends captions where the speaker actually pauses or finishes a sentence, so a caption never runs across a pause and the next line never appears early. Words per caption becomes a maximum. Turn off for a fixed word count.">i</span>
-          </div>
-          <div class="settingRow" id="autoCapPauseRow">
-            <span class="settingLabel">Pause sensitivity</span>
-            <select id="autoCapPause" class="settingInput acSelect">
-              <option value="tight">Tight (fast talkers)</option>
-              <option value="natural" selected>Natural</option>
-              <option value="loose">Loose (slow talkers)</option>
-            </select>
-          </div>
-          <div class="settingRow" id="autoCapSmartRow">
-            <label class="settingLabel">
-              <input type="checkbox" id="autoCapSmart" checked style="margin-right:6px;" />
-              Smart phrasing (AI)
-            </label>
-            <span class="acInfo" data-tip="Uses the Groq model to break captions into complete phrases (every journey / every wave / has bumps &amp; winds) instead of trusting Whisper's punctuation, which is often wrong. Real pauses still win. Falls back to pause-only breaks if the request fails.">i</span>
-          </div>
-          <div class="settingRow">
-            <span class="settingLabel">Caption text</span>
-            <select id="autoCapCase" class="settingInput acSelect">
-              <option value="asis" selected>As transcribed</option>
-              <option value="lower">lowercase</option>
-              <option value="upper">UPPERCASE</option>
-            </select>
-          </div>
-          <div class="settingRow">
-            <label class="settingLabel">
-              <input type="checkbox" id="autoCapNoPunct" style="margin-right:6px;" />
-              Drop commas &amp; full stops
-            </label>
-            <label class="settingLabel">
-              <input type="checkbox" id="autoCapAmp" style="margin-right:6px;" />
-              and → &amp;
-            </label>
-          </div>
-          <div class="settingRow">
-            <span class="settingLabel">Language</span>
-            <select id="autoCapLang" class="settingInput acSelect">
-              <option value="auto">Auto-detect</option>
-              <option value="en">English</option>
-              <option value="hi">Hindi</option>
-              <option value="ur">Urdu</option>
-            </select>
-          </div>
-          <div class="settingRow">
-            <label class="settingLabel">
               <input type="checkbox" id="autoCapRoman" checked style="margin-right:6px;" />
               Roman Urdu / Hinglish
             </label>
@@ -638,6 +602,58 @@
               Review &amp; edit before creating
             </label>
           </div>
+          <details class="acAdvanced">
+            <summary>Advanced <span class="acSummaryHint">pauses, AI phrasing, text case</span></summary>
+            <div class="settingRow">
+              <label class="settingLabel">
+                <input type="checkbox" id="autoCapAware" checked style="margin-right:6px;" />
+                Audio-aware breaks
+              </label>
+              <span class="acInfo" data-tip="Ends captions where the speaker actually pauses or finishes a sentence, so a caption never runs across a pause and the next line never appears early. Words per caption becomes a maximum. Turn off for a fixed word count.">i</span>
+            </div>
+            <div class="settingRow" id="autoCapPauseRow">
+              <span class="settingLabel">Pause sensitivity</span>
+              <select id="autoCapPause" class="settingInput acSelect">
+                <option value="tight">Tight (fast talkers)</option>
+                <option value="natural" selected>Natural</option>
+                <option value="loose">Loose (slow talkers)</option>
+              </select>
+            </div>
+            <div class="settingRow" id="autoCapSmartRow">
+              <label class="settingLabel">
+                <input type="checkbox" id="autoCapSmart" checked style="margin-right:6px;" />
+                Smart phrasing (AI)
+              </label>
+              <span class="acInfo" data-tip="Uses the Groq model to break captions into complete phrases (every journey / every wave / has bumps &amp; winds) instead of trusting Whisper's punctuation, which is often wrong. Real pauses still win. Falls back to pause-only breaks if the request fails.">i</span>
+            </div>
+            <div class="settingRow">
+              <span class="settingLabel">Caption text</span>
+              <select id="autoCapCase" class="settingInput acSelect">
+                <option value="asis" selected>As transcribed</option>
+                <option value="lower">lowercase</option>
+                <option value="upper">UPPERCASE</option>
+              </select>
+            </div>
+            <div class="settingRow">
+              <label class="settingLabel">
+                <input type="checkbox" id="autoCapNoPunct" style="margin-right:6px;" />
+                Drop commas &amp; full stops
+              </label>
+              <label class="settingLabel">
+                <input type="checkbox" id="autoCapAmp" style="margin-right:6px;" />
+                and → &amp;
+              </label>
+            </div>
+            <div class="settingRow">
+              <span class="settingLabel">Language</span>
+              <select id="autoCapLang" class="settingInput acSelect">
+                <option value="auto">Auto-detect</option>
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+                <option value="ur">Urdu</option>
+              </select>
+            </div>
+          </details>
           <details class="acAdvanced">
             <summary>Placement &amp; styling</summary>
             <div class="settingRow">
@@ -661,6 +677,14 @@
       </div>
 
       <button id="autoCapRunBtn" class="importBtn"><i data-icon="sparkle"></i>Transcribe</button>
+      <div id="acSteps" class="acSteps hidden" aria-live="polite">
+        <div class="acStepsHead">
+          <span id="acStepsLabel">Working…</span>
+          <button id="acCancelBtn" class="acLinkBtn">Cancel</button>
+        </div>
+        <div class="acStepsBar"><span></span><span></span><span></span><span></span></div>
+        <div class="acStepsNames"><span>Transcribe</span><span>Phrase</span><span>Romanize</span><span>Create</span></div>
+      </div>
       <div id="autoCapProgress" class="captionStatus">Ready</div>
 
       <div id="autoCapReview" class="captionSection hidden">
@@ -680,53 +704,99 @@
     </div>
   </div>
 
-    </div><!-- /#appMain -->
-  </div><!-- /#appShell -->
 
-  <!-- Auto Captions setup modal -->
-  <div id="acSetupOverlay" class="whatsNewOverlay hidden">
-    <div class="whatsNewModal">
-      <div class="whatsNewTitle">Auto Captions Setup</div>
-
-      <div class="acModalLabel">Groq API Key <span id="autoCapKeyState" class="tkHint"></span></div>
-      <div class="srtRow">
-        <input type="password" id="autoCapKey" class="settingInput acKeyInput" placeholder="gsk_..." />
-        <button id="autoCapKeySave" class="srtBrowseBtn">Save</button>
+  <!-- ═══════════════════════════════════════ -->
+  <!-- SETTINGS — keys, models, spellings, theme -->
+  <!-- ═══════════════════════════════════════ -->
+  <div id="settingsView" class="hidden">
+    <div class="clientHeader">
+      <div class="clientHeaderInfo">
+        <div class="clientViewName">Settings</div>
+        <div class="clientViewCount">Keys, AI models, spellings and theme</div>
       </div>
-      <div class="tkHint acKeyHint">Free key from <b>console.groq.com/keys</b> — stored only on this machine.</div>
+    </div>
 
-      <div class="acModalLabel" style="margin-top:16px;">Cleanup / Roman-Urdu model</div>
-      <select id="autoCapModel" class="settingInput acSelect" style="width:100%;">
-        <option value="openai/gpt-oss-120b">GPT-OSS 120B — fast &amp; strong (default)</option>
-        <option value="moonshotai/kimi-k2-instruct-0905">Kimi K2 — most capable</option>
-        <option value="qwen/qwen3.6-27b">Qwen3.6 27B — strong multilingual</option>
-        <option value="openai/gpt-oss-20b">GPT-OSS 20B — fastest / lightest</option>
-        <option value="claude:claude-opus-5-5">Claude Opus 5.5 — best Roman Urdu (needs Claude key)</option>
-        <option value="claude:claude-sonnet-5-5">Claude Sonnet 5.5 — great &amp; cheaper (needs Claude key)</option>
-        <option value="claude:claude-haiku-5-5">Claude Haiku 5.5 — cheapest Claude (needs Claude key)</option>
-      </select>
-      <div class="tkHint acKeyHint">The AI that romanizes to Roman Urdu &amp; fixes wording. Whichever you pick, DopeTool's own Roman Urdu rules run after it. Claude without a key falls back to GPT-OSS 120B.</div>
+    <div class="captionBody setBody">
 
-      <div class="acModalLabel" style="margin-top:16px;">Claude API Key <span id="acClaudeKeyState" class="tkHint"></span></div>
-      <div class="srtRow">
-        <input type="password" id="acClaudeKey" class="settingInput acKeyInput" placeholder="sk-ant-..." />
-        <button id="acClaudeKeySave" class="srtBrowseBtn">Save</button>
-      </div>
-      <div class="tkHint acKeyHint">Optional — only for the Claude models. Key from <b>platform.claude.com</b>, paid per use; stored only on this machine.</div>
+      <section class="setSection">
+        <div class="captionLabel">API keys</div>
+        <div class="setCard">
+          <div class="setItem">
+            <div class="setItemHead"><span class="setItemName">Groq</span><span id="autoCapKeyState" class="tkHint"></span></div>
+            <div class="setItemHint">Transcription &amp; AI · free key from <b>console.groq.com/keys</b></div>
+            <div class="srtRow">
+              <input type="password" id="autoCapKey" class="settingInput acKeyInput" placeholder="gsk_..." aria-label="Groq API key" />
+              <button id="autoCapKeySave" class="srtBrowseBtn">Save</button>
+            </div>
+          </div>
+          <div class="setDivider"></div>
+          <div class="setItem">
+            <div class="setItemHead"><span class="setItemName">Claude</span><span id="acClaudeKeyState" class="tkHint"></span></div>
+            <div class="setItemHint">Optional · only for the Claude models · <b>platform.claude.com</b>, paid per use</div>
+            <div class="srtRow">
+              <input type="password" id="acClaudeKey" class="settingInput acKeyInput" placeholder="sk-ant-..." aria-label="Claude API key" />
+              <button id="acClaudeKeySave" class="srtBrowseBtn">Save</button>
+            </div>
+          </div>
+        </div>
+        <div class="setFoot">Keys are stored only on this computer.</div>
+      </section>
 
-      <div class="acModalLabel" style="margin-top:16px;">Roman Urdu spelling fixes</div>
-      <textarea id="acRuFixes" class="acTranscriptText" style="min-height:110px;" spellcheck="false" placeholder="one per line:  wrong = right&#10;pta = pata&#10;bhai = bhai"></textarea>
-      <div class="tkHint acKeyHint">Always applied, whatever model. Fixes you make twice in Review are added here automatically.</div>
-      <button id="acRuFixesSave" class="acSetupBtn" style="width:100%;margin-top:8px;">Save spelling fixes</button>
+      <section class="setSection">
+        <label class="captionLabel" for="autoCapModel">AI model</label>
+        <select id="autoCapModel" class="settingInput acSelect setFull">
+          <option value="openai/gpt-oss-120b">GPT-OSS 120B — fast &amp; strong (default)</option>
+          <option value="moonshotai/kimi-k2-instruct-0905">Kimi K2 — most capable</option>
+          <option value="qwen/qwen3.6-27b">Qwen3.6 27B — strong multilingual</option>
+          <option value="openai/gpt-oss-20b">GPT-OSS 20B — fastest / lightest</option>
+          <option value="claude:claude-opus-5-5">Claude Opus 5.5 — best Roman Urdu (needs Claude key)</option>
+          <option value="claude:claude-sonnet-5-5">Claude Sonnet 5.5 — great &amp; cheaper (needs Claude key)</option>
+          <option value="claude:claude-haiku-5-5">Claude Haiku 5.5 — cheapest Claude (needs Claude key)</option>
+        </select>
+        <div class="setFoot">Romanizes to Roman Urdu, fixes wording and finds phrases. DopeTool's own Roman Urdu rules always run after it. Claude without a key falls back to GPT-OSS 120B.</div>
+      </section>
 
-      <div class="acModalLabel" style="margin-top:16px;">ffmpeg <span id="acFfmpegState" class="tkHint"></span></div>
-      <div class="tkHint acKeyHint">Compresses big files &amp; pulls audio out of video. One-click install downloads a private copy just for DopeTool — no admin rights needed.</div>
-      <button id="acFfmpegInstall" class="acSetupBtn" style="width:100%;margin-top:8px;"><i data-icon="download"></i>Install ffmpeg for DopeTool</button>
-      <div id="acFfmpegProgress" class="tkHint acKeyHint"></div>
+      <section class="setSection">
+        <label class="captionLabel" for="acRuFixes">Roman Urdu spellings</label>
+        <textarea id="acRuFixes" class="acTranscriptText setFixes" spellcheck="false" placeholder="one per line:  wrong = right&#10;pta = pata"></textarea>
+        <div class="setRowEnd">
+          <span class="setFoot">Always applied. Words you retype in Review are added here.</span>
+          <button id="acRuFixesSave" class="srtBrowseBtn">Save</button>
+        </div>
+      </section>
 
-      <button id="acSetupClose" class="whatsNewCloseBtn" style="margin-top:18px;">Done</button>
+      <section class="setSection">
+        <div class="captionLabel">ffmpeg <span id="acFfmpegState" class="tkHint"></span></div>
+        <div class="setFoot">Compresses big files &amp; pulls audio out of video. Installs a private copy just for DopeTool — no admin rights needed.</div>
+        <button id="acFfmpegInstall" class="acSetupBtn setFull"><i data-icon="download"></i>Install ffmpeg for DopeTool</button>
+        <div id="acFfmpegProgress" class="setFoot"></div>
+      </section>
+
+      <section class="setSection">
+        <div class="captionLabel">Theme</div>
+        <div id="themeList" class="themeList setThemes"></div>
+      </section>
+
+      <section class="setSection">
+        <div class="captionLabel">About</div>
+        <div class="setCard">
+          <div class="setItem setItemRow">
+            <div><div class="setItemName">DopeTool <span id="setVersion"></span></div><div id="setChannel" class="setItemHint"></div></div>
+            <button id="setCheckUpdate" class="srtBrowseBtn">Check for updates</button>
+          </div>
+          <div class="setDivider"></div>
+          <div class="setItem setItemRow">
+            <button id="setWhatsNew" class="acLinkBtn">What's new</button>
+            <button id="setReload" class="acLinkBtn"><i data-icon="refresh"></i>Reload panel</button>
+          </div>
+        </div>
+        <div class="setFoot setCenter">Made by DopaMeme</div>
+      </section>
+
     </div>
   </div>
+    </div><!-- /#appMain -->
+  </div><!-- /#appShell -->
 
   <!-- Full transcript modal -->
   <div id="acTranscriptOverlay" class="whatsNewOverlay hidden">
@@ -768,11 +838,6 @@
   <div id="versionTag" class="versionTag">...</div>
 
   <script type="text/javascript" src="js/CSInterface.js"></script>
-  <!-- Theme picker (filled + toggled by main.js) -->
-  <div id="themePopup" class="themePopup hidden">
-    <div class="themePopupTitle">Theme</div>
-    <div id="themeList" class="themeList"></div>
-  </div>
 
   <script>
     // Firestore pings with `new Image()` on a dropped connection; CEP's Node

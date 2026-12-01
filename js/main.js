@@ -8,7 +8,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.36.0
+// DopeTool main.js — v2.37.0
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -257,9 +257,9 @@ function clientColor(name) {
 function clientInitial(name) { return name.trim().charAt(0).toUpperCase(); }
 
 // ---- VIEW NAVIGATION (one view at a time; a left rail switches tools) ----
-var ALL_VIEWS = ["homeView", "clientView", "captionView", "autoCapView", "toolkitView", "textAnimView", "smoothView"];
-var TAB_TITLES = { library: "Library", toolkit: "Toolkit", textanim: "Text Anim", captions: "Captions", autocap: "Auto Cap", smooth: "Smoooth" };
-var VIEW_TAB = { homeView: "library", clientView: "library", captionView: "captions", autoCapView: "autocap", toolkitView: "toolkit", textAnimView: "textanim", smoothView: "smooth" };
+var ALL_VIEWS = ["homeView", "clientView", "captionView", "autoCapView", "toolkitView", "textAnimView", "smoothView", "settingsView"];
+var TAB_TITLES = { library: "Library", toolkit: "Toolkit", textanim: "Text Anim", captions: "Captions", autocap: "Auto Cap", smooth: "Smoooth", settings: "Settings" };
+var VIEW_TAB = { homeView: "library", clientView: "library", captionView: "captions", autoCapView: "autocap", toolkitView: "toolkit", textAnimView: "textanim", smoothView: "smooth", settingsView: "settings" };
 
 // Rail order + icons (also defines what appears in the nav)
 var TOOLS = [
@@ -278,6 +278,7 @@ function activeViewId(tab) {
   if (tab === "toolkit") return "toolkitView";
   if (tab === "textanim") return "textAnimView";
   if (tab === "smooth") return "smoothView";
+  if (tab === "settings") return "settingsView";
   return "homeView";
 }
 
@@ -306,6 +307,7 @@ function showView(viewId) {
   currentTab = tab;
   setRailActive(tab);
   loadForTab(tab);
+  if (viewId === "settingsView" && typeof window.dtSettingsRefresh === "function") window.dtSettingsRefresh();
   var m = document.getElementById("appMain");
   if (m) m.scrollTop = 0;
   try { localStorage.setItem("dopetool_tab", tab); } catch (e) {}
@@ -320,6 +322,8 @@ function setRailActive(tab) {
   for (var i = 0; i < btns.length; i++) {
     btns[i].classList.toggle("active", btns[i].getAttribute("data-tab") === tab);
   }
+  var sb = document.getElementById("settingsBtn");
+  if (sb) sb.classList.toggle("active", tab === "settings");
 }
 
 // User-customizable rail order (drag to reorder), persisted in localStorage.
@@ -450,7 +454,7 @@ function renderThemeList() {
     row.innerHTML =
       '<span class="themeSwatch" style="background:' + t.bg + '"><span class="themeSwatchDot" style="background:' + t.accent + '"></span></span>' +
       '<span class="themeName">' + t.name + '</span>' +
-      '<span class="themeCheck">✓</span>';
+      '<span class="themeCheck">' + dtIcon("check", 13) + '</span>';
     row.addEventListener("click", function () { applyTheme(t.id); });
     list.appendChild(row);
   });
@@ -465,6 +469,34 @@ function renderThemeList() {
     if (pop.classList.contains("hidden")) return;
     if (!pop.contains(e.target) && e.target !== btn && !btn.contains(e.target)) pop.classList.add("hidden");
   });
+})();
+
+// ---- SETTINGS VIEW (rail gear) ----
+(function initSettings() {
+  var btn = document.getElementById("settingsBtn");
+  if (btn) btn.addEventListener("click", function () { navTo("settings"); });
+  function about() {
+    var v = document.getElementById("setVersion");
+    if (v) v.innerText = getLocalVersion();
+    var ch = document.getElementById("setChannel");
+    if (ch) ch.innerText = (GITHUB_BRANCH === "main" ? "Main channel" : GITHUB_BRANCH + " channel (testing)");
+  }
+  about();
+  var chk = document.getElementById("setCheckUpdate");
+  if (chk) chk.addEventListener("click", function () {
+    fetch(GITHUB_RAW_BASE + "/version.json?t=" + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.version && d.version !== getLocalVersion()) { showUpdateBanner(d.version); dtToast("Update v" + d.version + " available — tap Update at the top.", "info"); }
+        else dtToast("You're up to date (v" + getLocalVersion() + ").", "ok");
+      })
+      .catch(function () { dtToast("Couldn't check for updates — check your connection.", "error"); });
+  });
+  var wn = document.getElementById("setWhatsNew");
+  if (wn) wn.addEventListener("click", function () { showWhatsNew(getLocalVersion()); });
+  var rl = document.getElementById("setReload");
+  if (rl) rl.addEventListener("click", function () { reloadPanel(); });
+  window.dtSettingsAbout = about;
 })();
 
 // ---- SCRIPT RUNNER (drag a .jsx onto the rail button to run it) ----
@@ -1242,7 +1274,40 @@ var acChild = require("child_process");
 
 function getGroqKey() { try { return localStorage.getItem("dopetool_groq_key") || ""; } catch (e) { return ""; } }
 function getGroqModel() { try { return localStorage.getItem("dopetool_groq_model") || GROQ_LLM_DEFAULT; } catch (e) { return GROQ_LLM_DEFAULT; } }
-function acProgress(msg) { var el = document.getElementById("autoCapProgress"); if (el) el.innerText = msg; }
+function acProgress(msg) {
+  var el = document.getElementById("autoCapProgress");
+  if (el) el.innerText = msg;
+  // A failure or a "do this first" message ends the step display.
+  if (/fail|error|couldn|no speech|first\.|cancelled|declined/i.test(msg)) acStepsHide();
+}
+
+// Step display for a run: Transcribe → Phrase → Romanize → Create, with Cancel.
+var acRunId = 0, acCurrentChild = null;
+function acSetStep(i, label) {
+  var box = document.getElementById("acSteps");
+  if (!box) return;
+  box.classList.remove("hidden");
+  var lab = document.getElementById("acStepsLabel");
+  if (lab && label) lab.innerText = label;
+  var bars = box.querySelectorAll(".acStepsBar span"), names = box.querySelectorAll(".acStepsNames span");
+  for (var k = 0; k < bars.length; k++) {
+    bars[k].className = k < i ? "done" : (k === i ? "active" : "");
+    if (names[k]) names[k].className = k === i ? "active" : "";
+  }
+}
+function acStepsHide() { var box = document.getElementById("acSteps"); if (box) box.classList.add("hidden"); }
+function acCancelRun() {
+  acRunId++;
+  try { if (acCurrentChild) acCurrentChild.kill(); } catch (e) {}
+  acCurrentChild = null;
+  acStopTick();
+  acStepsHide();
+  acProgress("Cancelled.");
+}
+(function () {
+  var c = document.getElementById("acCancelBtn");
+  if (c) c.addEventListener("click", acCancelRun);
+})();
 // The old separate top status bar is gone — selection feedback now shares the
 // single progress line so there's only one place to look.
 function acStatus(msg) { acProgress(msg); }
@@ -1251,6 +1316,8 @@ function acStatus(msg) { acProgress(msg); }
 var acTimer = null, acT0 = 0;
 function acTick(label) {
   acStopTick();
+  var step = /roman|clean/i.test(label) ? 2 : (/phrase/i.test(label) ? 1 : 0);
+  acSetStep(step, label + "…");
   acT0 = Date.now();
   acProgress(label + " — 0s");
   acTimer = setInterval(function () { acProgress(label + " — " + Math.round((Date.now() - acT0) / 1000) + "s"); }, 500);
@@ -1411,7 +1478,9 @@ function claudeChat(model, systemPrompt, userContent, cb) {
 }
 
 function acExecJson(args, cb, headerPath) {
-  acChild.execFile("curl", args, { maxBuffer: 1024 * 1024 * 64 }, function (err, stdout, stderr) {
+  var runId = acRunId;
+  acCurrentChild = acChild.execFile("curl", args, { maxBuffer: 1024 * 1024 * 64 }, function (err, stdout, stderr) {
+    if (runId !== acRunId) return; // cancelled
     if (headerPath) { try { acParseRateLimits(require("fs").readFileSync(headerPath, "utf8")); } catch (e) {} try { require("fs").unlinkSync(headerPath); } catch (e2) {} }
     if (err && !stdout) { cb(stderr || err.message || "Request failed"); return; }
     var data;
@@ -1573,7 +1642,9 @@ function acPrepareAudio(inputPath, cb) {
     acTick("Preparing audio");
     var out = pathx.join(os.tmpdir(), "dopetool_ac_" + Date.now() + ".mp3");
     var args = ["-y", "-i", inputPath, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "64k", out];
-    acChild.execFile(ff, args, { maxBuffer: 1024 * 1024 * 16, timeout: 300000 }, function (err) {
+    var runId = acRunId;
+    acCurrentChild = acChild.execFile(ff, args, { maxBuffer: 1024 * 1024 * 16, timeout: 300000 }, function (err) {
+      if (runId !== acRunId) return; // cancelled
       acStopTick();
       if (err) { cb(null, inputPath, null); return; } // fall back to original on transcode failure
       var osize = 0; try { osize = fsx.statSync(out).size; } catch (e2) {}
@@ -1889,6 +1960,112 @@ function acStyleText(segs) {
   sync();
 })();
 
+// ---- Auto Captions presets ----
+// A preset is a named snapshot of the caption settings. Two built-ins, plus
+// any the editor saves. Picking one fills the fields (firing their change
+// events, so the usual persistence and show/hide logic runs); touching any
+// field afterwards flips the picker to "Custom".
+var AC_PRESET_FIELDS = ["autoCapWords", "autoCapRoman", "autoCapReviewChk", "autoCapAware", "autoCapPause", "autoCapSmart",
+  "autoCapCase", "autoCapNoPunct", "autoCapAmp", "autoCapLang", "autoCapVOffset", "autoCapFade", "autoCapUseNull"];
+var AC_BUILTIN_PRESETS = [
+  { name: "Reels · Hinglish lowercase", builtin: true, s: { autoCapWords: "3", autoCapRoman: true, autoCapReviewChk: true, autoCapAware: true, autoCapPause: "natural", autoCapSmart: true, autoCapCase: "lower", autoCapNoPunct: true, autoCapAmp: true, autoCapLang: "auto" } },
+  { name: "YouTube · English", builtin: true, s: { autoCapWords: "5", autoCapRoman: false, autoCapReviewChk: true, autoCapAware: true, autoCapPause: "natural", autoCapSmart: true, autoCapCase: "asis", autoCapNoPunct: false, autoCapAmp: false, autoCapLang: "en" } }
+];
+function acUserPresets() { try { return JSON.parse(localStorage.getItem("dopetool_ac_presets") || "[]") || []; } catch (e) { return []; } }
+function acAllPresets() { return AC_BUILTIN_PRESETS.concat(acUserPresets()); }
+(function initAcPresets() {
+  var sel = document.getElementById("acPreset");
+  if (!sel) return;
+  var saveBtn = document.getElementById("acPresetSave"), nameRow = document.getElementById("acPresetNameRow");
+  var nameIn = document.getElementById("acPresetName"), okBtn = document.getElementById("acPresetNameOk");
+  var delBtn = document.getElementById("acPresetDelete");
+  var applying = false;
+
+  function render(selected) {
+    sel.innerHTML = "";
+    var custom = document.createElement("option");
+    custom.value = ""; custom.textContent = "Custom (current settings)";
+    sel.appendChild(custom);
+    acAllPresets().forEach(function (p) {
+      var o = document.createElement("option");
+      o.value = p.name; o.textContent = p.name;
+      sel.appendChild(o);
+    });
+    sel.value = selected || "";
+    syncDelete();
+  }
+  function syncDelete() {
+    var isUser = acUserPresets().some(function (p) { return p.name === sel.value; });
+    if (delBtn) delBtn.classList.toggle("hidden", !isUser);
+  }
+  function snapshot() {
+    var s = {};
+    AC_PRESET_FIELDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) s[id] = el.type === "checkbox" ? el.checked : el.value;
+    });
+    return s;
+  }
+  function apply(p) {
+    applying = true;
+    for (var id in p.s) {
+      if (!p.s.hasOwnProperty(id)) continue;
+      var el = document.getElementById(id);
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = !!p.s[id]; else el.value = p.s[id];
+      try { el.dispatchEvent(new Event("change")); } catch (e) {}
+    }
+    applying = false;
+  }
+
+  sel.addEventListener("change", function () {
+    var p = acAllPresets().filter(function (x) { return x.name === sel.value; })[0];
+    if (p) { apply(p); dtToast("Preset applied: " + p.name, "ok"); }
+    try { localStorage.setItem("dopetool_ac_preset", sel.value); } catch (e) {}
+    syncDelete();
+  });
+  // Any manual change means the settings no longer match a preset.
+  AC_PRESET_FIELDS.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("change", function () {
+      if (applying || !sel.value) return;
+      sel.value = "";
+      try { localStorage.setItem("dopetool_ac_preset", ""); } catch (e) {}
+      syncDelete();
+    });
+  });
+  if (saveBtn) saveBtn.addEventListener("click", function () {
+    nameRow.classList.toggle("hidden");
+    if (!nameRow.classList.contains("hidden")) { nameIn.value = ""; nameIn.focus(); }
+  });
+  function saveNamed() {
+    var name = (nameIn.value || "").replace(/^\s+|\s+$/g, "");
+    if (!name) { dtToast("Enter a name for the preset.", "warn"); return; }
+    if (AC_BUILTIN_PRESETS.some(function (p) { return p.name === name; })) { dtToast("That name is taken by a built-in preset.", "warn"); return; }
+    var list = acUserPresets().filter(function (p) { return p.name !== name; });
+    list.push({ name: name, s: snapshot() });
+    try { localStorage.setItem("dopetool_ac_presets", JSON.stringify(list)); localStorage.setItem("dopetool_ac_preset", name); } catch (e) {}
+    nameRow.classList.add("hidden");
+    render(name);
+    dtToast("Preset saved: " + name, "ok");
+  }
+  if (okBtn) okBtn.addEventListener("click", saveNamed);
+  if (nameIn) nameIn.addEventListener("keydown", function (e) { if (e.key === "Enter") saveNamed(); });
+  if (delBtn) delBtn.addEventListener("click", function () {
+    var name = sel.value;
+    var list = acUserPresets().filter(function (p) { return p.name !== name; });
+    try { localStorage.setItem("dopetool_ac_presets", JSON.stringify(list)); localStorage.setItem("dopetool_ac_preset", ""); } catch (e) {}
+    render("");
+    dtToast("Preset deleted: " + name, "ok");
+  });
+
+  var last = "";
+  try { last = localStorage.getItem("dopetool_ac_preset") || ""; } catch (e) {}
+  var start = acAllPresets().filter(function (p) { return p.name === last; })[0];
+  render(start ? last : "");
+  if (start) apply(start); // restore fields that aren't saved on their own (words, offset…)
+})();
+
 function acSecToTC(s) {
   if (s < 0 || isNaN(s)) s = 0;
   var ms = Math.floor((s % 1) * 1000), t = Math.floor(s);
@@ -1907,6 +2084,7 @@ function acBuildSrt(segs) {
 // After transcription: either show the editable review, or create straight away.
 var acSegments = [];
 function acFinish(segs) {
+  acStepsHide();
   var chk = document.getElementById("autoCapReviewChk");
   if (chk && chk.checked) acShowReview(segs);
   else acImportSegments(segs);
@@ -2087,8 +2265,10 @@ function acImportSegments(segs) {
     useNull: document.getElementById("autoCapUseNull").checked
   };
   acProgress("Creating " + segs.length + " caption layers…");
+  acSetStep(3, "Creating " + segs.length + " captions…");
   var esc = JSON.stringify(cfg).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   csInterface.evalScript('importCaptions("' + esc + '")', function (result) {
+    acStepsHide();
     if (result && result.indexOf("ok:") === 0) acProgress("✓ " + result.split(":")[1] + " captions created!");
     else acProgress(result || "Caption import failed.");
   });
@@ -2374,6 +2554,7 @@ function acCorrect(key, segs, cb) {
 }
 
 function autoCapRun() {
+  acRunId++; // a new run supersedes (and silences) any earlier one still in flight
   var key = getGroqKey();
   if (!key) { acProgress("Enter your Groq API key first."); return; }
   if (!autoCapAudioPath) { acProgress("Drop or browse an audio/video file first."); return; }
@@ -2441,7 +2622,7 @@ function autoCapRun() {
   var setupOpen = document.getElementById("acSetupOpen");
   var setupClose = document.getElementById("acSetupClose");
   if (setupOpen) setupOpen.addEventListener("click", function () {
-    if (setupOverlay) setupOverlay.classList.remove("hidden");
+    navTo("settings");
     refreshGroqKeyState();
     acRefreshFfmpegState();
   });
@@ -2475,7 +2656,14 @@ function autoCapRun() {
     ruBox.value = lines.join("\n");
   }
   loadRuBox();
-  if (setupOpen) setupOpen.addEventListener("click", loadRuBox);
+  // Settings view refresh: key states, ffmpeg, spellings, version.
+  window.dtSettingsRefresh = function () {
+    refreshGroqKeyState();
+    acRefreshFfmpegState();
+    refreshClaudeKeyState();
+    loadRuBox();
+    if (typeof window.dtSettingsAbout === "function") window.dtSettingsAbout();
+  };
   var ruSave = document.getElementById("acRuFixesSave");
   if (ruSave) ruSave.addEventListener("click", function () {
     var all = ruFixes(), next = {};
