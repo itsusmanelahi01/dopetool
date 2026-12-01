@@ -8,7 +8,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.34.5
+// DopeTool main.js — v2.35.0
 
 var csInterface = new CSInterface();
 var currentTab = "colors";
@@ -1268,18 +1268,64 @@ function groqTranscribe(key, audioPath, lang, cb, prompt) {
   acExecJson(args, cb, hdr);
 }
 
+// Request bodies go through a temp file: long prompts would overflow the
+// Windows command line if passed with -d.
+function acBodyFile(body) {
+  var f = require("path").join(require("os").tmpdir(), "dopetool_req_" + Date.now() + "_" + Math.floor(Math.random() * 1e6) + ".json");
+  require("fs").writeFileSync(f, body, "utf8");
+  return f;
+}
+
+function getClaudeKey() { try { return localStorage.getItem("dopetool_claude_key") || ""; } catch (e) { return ""; } }
+
+// The chat model behind cleanup, smart phrasing and Roman Urdu. A "claude:"
+// model goes to the Claude API (when a Claude key is saved); everything else,
+// or Claude without a key, goes to Groq. Replies are returned in the same
+// {choices:[{message:{content}}]} shape either way.
 function groqChat(key, systemPrompt, userContent, cb) {
-  var body = JSON.stringify({
-    model: getGroqModel(), temperature: 0.2,
+  var model = getGroqModel();
+  if (model.indexOf("claude:") === 0 && getClaudeKey()) { claudeChat(model.slice(7), systemPrompt, userContent, cb); return; }
+  if (model.indexOf("claude:") === 0) model = GROQ_LLM_DEFAULT;
+  var bf = acBodyFile(JSON.stringify({
+    model: model, temperature: 0.2,
     messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userContent }]
-  });
+  }));
   acExecJson([
     "-s", "-S", "--max-time", "120",
     "https://api.groq.com/openai/v1/chat/completions",
     "-H", "Authorization: Bearer " + key,
     "-H", "Content-Type: application/json",
-    "-d", body
-  ], cb);
+    "--data-binary", "@" + bf
+  ], function (err, data) { try { require("fs").unlinkSync(bf); } catch (e) {} cb(err, data); });
+}
+
+function claudeChat(model, systemPrompt, userContent, cb) {
+  var req = {
+    model: model, max_tokens: 16000,
+    system: systemPrompt,
+    messages: [{ role: "user", content: userContent }],
+    output_config: { effort: "low" }
+  };
+  var args = [
+    "-s", "-S", "--max-time", "300",
+    "https://api.anthropic.com/v1/messages",
+    "-H", "x-api-key: " + getClaudeKey(),
+    "-H", "anthropic-version: 2026-10-21",
+    "-H", "Content-Type: application/json"
+  ];
+  // Opus/Sonnet: if a request is declined, the API retries it on a fallback model.
+  if (model.indexOf("haiku") < 0) { req.fallbacks = "default"; args.push("-H", "anthropic-beta: server-side-fallback-2026-07-01"); }
+  var bf = acBodyFile(JSON.stringify(req));
+  args.push("--data-binary", "@" + bf);
+  acExecJson(args, function (err, data) {
+    try { require("fs").unlinkSync(bf); } catch (e) {}
+    if (err) { cb(err); return; }
+    if (data && data.stop_reason === "refusal") { cb("Claude declined this request"); return; }
+    var text = ((data && data.content) || []).filter(function (b) { return b.type === "text"; })
+      .map(function (b) { return b.text; }).join("");
+    if (!text) { cb("Empty reply from Claude"); return; }
+    cb(null, { choices: [{ message: { content: text } }] });
+  });
 }
 
 function acExecJson(args, cb, headerPath) {
@@ -1791,8 +1837,11 @@ function acShortTC(s) {
 }
 
 // Editable review: one row per caption (timecode + text field). Fix words, then create.
-function acShowReview(segs) {
+// Text as it was before the editor touched it, to learn their spelling fixes.
+var acReviewOrig = null, acLastRoman = false;
+function acShowReview(segs, keepOrig) {
   acSegments = segs.slice();
+  if (!keepOrig) acReviewOrig = acSegments.map(function (s) { return s.text; });
   var list = document.getElementById("autoCapReviewList");
   var panel = document.getElementById("autoCapReview");
   if (!list || !panel) { acImportSegments(segs); return; }
@@ -1834,6 +1883,10 @@ function acSyncReviewToSegments() {
 
 function acCreateFromReview() {
   acSyncReviewToSegments();
+  if (acLastRoman && acReviewOrig && acReviewOrig.length === acSegments.length) {
+    ruLearnFromEdits(acReviewOrig, acSegments.map(function (s) { return s.text; }));
+  }
+  acReviewOrig = null;
   var segs = acSegments.filter(function (s) { return s.text; });
   var panel = document.getElementById("autoCapReview");
   if (panel) panel.classList.add("hidden");
@@ -1858,7 +1911,7 @@ function acApplyTranscript() {
   var lines = ta.value.split(/\r?\n/).map(function (l) { return l.replace(/^\s+|\s+$/g, ""); }).filter(function (l) { return l.length; });
   // Map back by position (keeps each caption's timing)
   for (var i = 0; i < acSegments.length; i++) { if (i < lines.length) acSegments[i].text = lines[i]; }
-  acShowReview(acSegments); // re-render the editable rows with the applied text
+  acShowReview(acSegments, true); // re-render the editable rows with the applied text
   var overlay = document.getElementById("acTranscriptOverlay");
   if (overlay) overlay.classList.add("hidden");
   if (lines.length !== acSegments.length) acProgress("Applied — note: line count changed, captions matched by position.");
@@ -1968,6 +2021,121 @@ function acDevaToRoman(text) {
   });
 }
 
+// ---- Roman Urdu house-style enforcer ----
+// Runs on every romanized line after the AI, whichever model wrote it, so the
+// channel spelling never drifts: Hindi-style spellings become Urdu ones
+// (jaroor -> zaroor, bahut -> bohut), verb compounds get their spaces
+// (kardiya -> kar diya), and the editors' own fixes are applied last.
+var RU_WORD = {
+  nahin: "nahi", nahee: "nahi", nhi: "nahi", nahi: "nahi",
+  bahut: "bohut", bahot: "bohut", bohot: "bohut", bhot: "bohut", bohat: "bohut",
+  toh: "tou", ek: "aik", kyon: "kyun", kiyon: "kyun", kyu: "kyun", kyoon: "kyun",
+  zyaada: "zyada", jyada: "zyada", jyaada: "zyada", ziada: "zyada", ziyada: "zyada", zayada: "zyada", jiyada: "zyada",
+  jaroor: "zaroor", jarur: "zaroor", jaroor: "zaroor", zarur: "zaroor", jaroori: "zaroori", jaruri: "zaroori", zaruri: "zaroori", zaroori: "zaroori",
+  jarurat: "zaroorat", jaroorat: "zaroorat", zarurat: "zaroorat",
+  jindagi: "zindagi", jindgi: "zindagi", zindgi: "zindagi", zindagee: "zindagi",
+  ijjat: "izzat", jamana: "zamana", jameen: "zameen", jamin: "zameen", awaj: "awaaz", aawaz: "awaaz", awaz: "awaaz",
+  khwab: "khawab", khwaab: "khawab", fir: "phir", fark: "farq", farak: "farq", pharak: "farq",
+  vakt: "waqt", vaqt: "waqt", wakt: "waqt", vajah: "wajah", vajeh: "wajah", wajeh: "wajah",
+  vo: "woh", wo: "woh", voh: "woh", vah: "woh", yah: "yeh", vahi: "wohi", wahi: "wohi",
+  vaise: "waisay", waise: "waisay", kaise: "kaisay", aise: "aisay", jaise: "jaisay", vaisa: "waisa", vala: "wala", vali: "wali",
+  hamare: "hamaray", tumhare: "tumharay", mere: "meray", tere: "teray", poore: "pooray", saare: "saaray", sare: "saaray",
+  baare: "baaray", pehle: "pehlay", pahle: "pehlay", pahale: "pehlay", apne: "apnay",
+  maine: "mainay", meine: "mainay", kuchh: "kuch", achchha: "acha", achha: "acha", achchhi: "achi", achhi: "achi",
+  chahie: "chahiye", chaahiye: "chahiye", hun: "hoon", hoo: "hoon", kintu: "lekin", parantu: "lekin",
+  dhanyavaad: "shukriya", dhanyawad: "shukriya", samay: "waqt", prashn: "sawal", uttar: "jawab", vishwas: "yaqeen",
+  jeevan: "zindagi", kripya: "meherbani", lekin: "lekin"
+};
+// Multi-word / joined forms.
+var RU_PHRASE = [
+  [/\b(kyunki|kyuki|kyonki|kiunki|kyunke|kyuke)\b/gi, "kyun keh"],
+  [/\b(isliye|isiliye|islie)\b/gi, "is liye"], [/\b(usliye|uslie)\b/gi, "us liye"],
+  [/\b(keliye|kelie|kelye)\b/gi, "ke liye"], [/\bke lie\b/gi, "ke liye"],
+  [/\b(karke|kar ke)\b/gi, "kar ke"], [/\bjabki\b/gi, "jab keh"], [/\b(taaki|taki)\b/gi, "ta keh"]
+];
+// Ambiguous with English: only replaced when a neighbour is clearly Urdu.
+var RU_CTX = { to: "tou", par: "per", the: "thay", me: "mein", men: "mein", ham: "hum", mai: "main" };
+var RU_URDU = {};
+("hai hain tha thi thay ho hoon hun ka ki ke ko se mein main aur bhi nahi kya yeh ye woh tou keh per kar karna karo karte karta karti " +
+ "karein raha rahi rahe gaya gayi gaye hum aap ap mujhe mera meri meray tum unka uska iska is us jo jab tab ab abhi phir lekin magar " +
+ "sab kuch bohut zyada acha achi wala wali liye chahiye sakta sakti sakte apna apni apnay agar baat log kaam din waqt dekho bata " +
+ "dono sabse yahan wahan kiya kiye ki socha pada hua hui huay diya liya jaana jana hona hota hoti hotay kaisay aisay waisay mainay unhon kis kaun kahan yahan wahan sirf bilkul zaroor").split(" ").forEach(function (w) { RU_URDU[w] = 1; });
+var RU_STEMS_ALL = "kar|ho|de|le|ja|rakh|bata|dikha|samajh|chal|uth|baith|beth|dekh|sun|bol|bana|bula|nikal|likh|parh|padh|seekh|bhej|mil";
+var RU_SPLIT_A = new RegExp("^(" + RU_STEMS_ALL + ")(gaya|gayi|gaye|gayay|raha|rahi|rahe|rahay|sakta|sakti|sakte|saktay|chuka|chuki|chuke|jaye|jaaye|jata|jati|jate)$", "i");
+var RU_SPLIT_B = new RegExp("^(kar|de|le|rakh|bata|dikha|samajh|dekh|sun|bol|bana|bula|nikal|likh|bhej)(diya|diye|di|dein|liya|liye|li|lo|lein)$", "i");
+
+function ruKey(t) { return String(t || "").toLowerCase().replace(/[^a-z']/g, ""); }
+
+function ruFixes() {
+  try { return JSON.parse(localStorage.getItem("dopetool_ru_fixes") || "{}") || {}; } catch (e) { return {}; }
+}
+function ruSaveFixes(map) { try { localStorage.setItem("dopetool_ru_fixes", JSON.stringify(map)); } catch (e) {} }
+// Fixes in force: typed by an editor, or learned from the same edit twice.
+function ruActiveFixes() {
+  var all = ruFixes(), out = {};
+  for (var k in all) if (all.hasOwnProperty(k) && all[k] && all[k].to && (all[k].manual || all[k].n >= 2)) out[k] = all[k].to;
+  return out;
+}
+
+function acRomanUrduFix(text) {
+  var t = String(text || "").replace(/[।॥]/g, " ");
+  RU_PHRASE.forEach(function (p) { t = t.replace(p[0], p[1]); });
+  var toks = t.split(/\s+/).filter(function (x) { return x; });
+  var keys = toks.map(ruKey);
+  var fixes = ruActiveFixes();
+  var out = [];
+  for (var i = 0; i < toks.length; i++) {
+    var tok = toks[i], k = keys[i];
+    var m = tok.match(/^([^A-Za-z']*)([A-Za-z']+)([^A-Za-z']*)$/);
+    if (!m) { out.push(tok); continue; }
+    var pre = m[1], word = m[2], post = m[3], low = word.toLowerCase(), rep = null;
+    if (fixes[low]) rep = fixes[low];
+    else if (RU_WORD.hasOwnProperty(low)) rep = RU_WORD[low];
+    else if (RU_CTX.hasOwnProperty(low)) {
+      var prev = i > 0 ? (RU_WORD[keys[i - 1]] || keys[i - 1]) : "", next = i + 1 < keys.length ? (RU_WORD[keys[i + 1]] || keys[i + 1]) : "";
+      if (RU_URDU[prev] || RU_URDU[next]) rep = RU_CTX[low];
+    } else {
+      var sa = low.match(RU_SPLIT_A) || low.match(RU_SPLIT_B);
+      if (sa) rep = sa[1] + " " + sa[2];
+    }
+    if (rep !== null) word = rep;
+    // House style: Urdu words are lowercase, even at the start of a line.
+    if (rep !== null || RU_URDU[word.toLowerCase()]) { if (word !== word.toUpperCase() || word.length === 1) word = word.toLowerCase(); }
+    out.push(pre + word + post);
+  }
+  return out.join(" ")
+    .replace(/\s+([,.?!;:])/g, "$1")
+    .replace(/([,?!;:])(?=[A-Za-z])/g, "$1 ")
+    .replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+}
+
+// Learn from the editor's fixes in Review: for each caption whose word count
+// didn't change, every word swapped for another (not just re-cased) is
+// counted; the second time the same swap shows up it is applied automatically.
+function ruLearnFromEdits(before, after) {
+  var map = ruFixes(), changed = false;
+  for (var i = 0; i < before.length && i < after.length; i++) {
+    var a = String(before[i] || "").split(/\s+/), b = String(after[i] || "").split(/\s+/);
+    if (a.length !== b.length || a.length > 14) continue;
+    for (var j = 0; j < a.length; j++) {
+      var x = ruKey(a[j]), y = b[j].toLowerCase().replace(/[^a-z'& ]/g, "");
+      if (!x || !y || x === y || x.length < 2) continue;
+      var e = map[x] || { to: y, n: 0 };
+      if (e.to !== y && !e.manual) e = { to: y, n: 0 };
+      if (e.manual) continue;
+      e.n++; map[x] = e; changed = true;
+    }
+  }
+  if (changed) ruSaveFixes(map);
+}
+
+// Spelling list for the AI prompt (editors' fixes come first).
+function ruPromptRules() {
+  var f = ruActiveFixes(), parts = [];
+  for (var k in f) if (f.hasOwnProperty(k)) parts.push(k + " -> " + f[k]);
+  return parts.slice(0, 80).join(", ");
+}
+
 // Romanize each segment's text to Roman Urdu / Hinglish, preserving segmentation & timing
 function acRomanize(key, segs, cb) {
   acTick("Romanizing to Roman Urdu");
@@ -1976,9 +2144,16 @@ function acRomanize(key, segs, cb) {
     "RULE 1 — Latin letters only: output ONLY the Latin alphabet (a-z). NEVER output Devanagari (e.g. हिंदी) or Urdu/Arabic (e.g. اردو) script anywhere.\n\n" +
     "RULE 2 — ENGLISH WORDS STAY ENGLISH (strict): any word that is actually an English word — a normal English word, a brand, or a common borrowed tech/business term — MUST be written in its correct, standard English spelling. NEVER spell an English word phonetically in Urdu style. This applies EVEN IF the transcription rendered that English word in Urdu/Hindi script or mis-spelled it: recognise it and restore the real English spelling. E.g. kansistantli->consistently, bijness->business, mobail->mobile, vidiyo->video, seve->save, inwest->invest, kantent->content, budjet->budget, markeeting->marketing. Words like: consistently, business, content, video, mobile, invest, save, decide, deserve, venue, book, management, stage, moisturiser, plan, link, bill, school, budget, market, profit, brand, growth, system, phone — always in English.\n\n" +
     "RULE 3 — Roman-Urdu spelling for the Urdu/Hindi words:\n" + ROMAN_URDU_STYLE +
+    "\nRULE 4 — URDU, NOT HINDI: the speaker is Pakistani and speaks Urdu. The text came from a Hindi-script transcription, so it hides Urdu sounds: " +
+    "write z where Urdu has ز/ذ/ض/ظ (zaroor, zindagi, zyada, izzat, zameen — never jaroor/jindagi/jyada/ijjat), q for ق (waqt, farq, haqeeqat — never vakt/fark), " +
+    "kh/gh for خ/غ (khud, khawab, ghalat), f for ف (fikr, faida — but phir stays phir), w not v (woh, waqt, wajah, waisay). " +
+    "Never use Hindi/Sanskrit spellings or vocabulary (no 'bahut', 'nahin', 'ek', 'kyunki', 'samay', 'dhanyavaad').\n\n" +
+    "RULE 5 — SPACING: one word per word. Split verb compounds and joined words (kar diya, ho gaya, kar sakta, is liye, ke liye, kyun keh, kar ke); " +
+    "never glue two words together and never split one word. No space before , ? !\n" +
+    (ruPromptRules() ? "\nRULE 6 — the editors' own spellings, always use these: " + ruPromptRules() + "\n" : "") +
     "\nDo NOT translate Urdu/Hindi words into English, and do NOT add, drop, merge or reorder words. Keep the same words in the same order.\n\n" +
-    "Example input: 1. मैं ने तो business में consistently invest करना था\n" +
-    "Example output: 1. mainay tou business mein consistently invest karna tha\n" +
+    "Example input:\n1. मैं ने तो business में consistently invest करना था\n2. यह जरूरी है क्योंकि वक्त बहुत कम है\n3. मैंने सोचा कि इसको कर दिया जाए\n" +
+    "Example output:\n1. mainay tou business mein consistently invest karna tha\n2. yeh zaroori hai kyun keh waqt bohut kam hai\n3. mainay socha keh isko kar diya jaye\n" +
     "Return EXACTLY the same number of lines, each prefixed with its number and a period, same order, Latin letters only. No commentary.";
   var NON_LATIN = /[\u0900-\u097F\u0600-\u06FF]/; // Devanagari or Arabic/Urdu
   var CHUNK = 40; // process in batches so long transcripts never get truncated
@@ -1994,6 +2169,7 @@ function acRomanize(key, segs, cb) {
     for (var i = 0; i < out.length; i++) if (NON_LATIN.test(out[i].text)) left.push(i);
     if (!left.length || sweeps >= 2) {
       for (var f = 0; f < left.length; f++) out[left[f]].text = acDevaToRoman(out[left[f]].text);
+      for (var g = 0; g < out.length; g++) out[g].text = acRomanUrduFix(out[g].text);
       acStopTick(); cb(null, out); return;
     }
     sweeps++;
@@ -2090,7 +2266,8 @@ function autoCapRun() {
         // Hindi/Urdu script with Language on Auto always gets romanized, even if
         // the Roman box is off: pick Hindi or Urdu explicitly to keep the script.
         var scripted = segs.some(function (s) { return /[ऀ-ॿ؀-ۿ]/.test(s.text); });
-        if (roman || (scripted && lang === "auto")) acRomanize(key, segs, function (e2, r) { if (e2) acProgress("Romanize failed: " + e2); else done(r); });
+        acLastRoman = roman || (scripted && lang === "auto");
+        if (acLastRoman) acRomanize(key, segs, function (e2, r) { if (e2) acProgress("Romanize failed: " + e2); else done(r); });
         else acCorrect(key, segs, function (e2, r) { done(r || segs); });
       }
       if (!words.length) {
@@ -2134,6 +2311,46 @@ function autoCapRun() {
 
   var ffInstall = document.getElementById("acFfmpegInstall");
   if (ffInstall) ffInstall.addEventListener("click", acInstallFfmpeg);
+
+  // Claude key (optional, for the Claude models)
+  var cKey = document.getElementById("acClaudeKey");
+  var cState = document.getElementById("acClaudeKeyState");
+  function refreshClaudeKeyState() { if (cState) cState.innerText = getClaudeKey() ? "✓ saved" : ""; }
+  refreshClaudeKeyState();
+  var cSave = document.getElementById("acClaudeKeySave");
+  if (cSave) cSave.addEventListener("click", function () {
+    var v = (cKey.value || "").replace(/^\s+|\s+$/g, "");
+    try { localStorage.setItem("dopetool_claude_key", v); } catch (e) {}
+    cKey.value = "";
+    refreshClaudeKeyState();
+    acProgress(v ? "Claude key saved." : "Claude key cleared.");
+  });
+
+  // Roman Urdu spelling fixes: the textarea shows every fix in force; saving
+  // makes the list exactly what's typed (learned fixes become permanent).
+  var ruBox = document.getElementById("acRuFixes");
+  function loadRuBox() {
+    if (!ruBox) return;
+    var f = ruActiveFixes(), lines = [];
+    for (var k in f) if (f.hasOwnProperty(k)) lines.push(k + " = " + f[k]);
+    ruBox.value = lines.join("\n");
+  }
+  loadRuBox();
+  if (setupOpen) setupOpen.addEventListener("click", loadRuBox);
+  var ruSave = document.getElementById("acRuFixesSave");
+  if (ruSave) ruSave.addEventListener("click", function () {
+    var all = ruFixes(), next = {};
+    for (var k in all) if (all.hasOwnProperty(k) && !all[k].manual && all[k].n < 2) next[k] = all[k]; // keep pending
+    ruBox.value.split(/\r?\n/).forEach(function (ln) {
+      var m = ln.match(/^\s*(.+?)\s*=\s*(.+?)\s*$/);
+      if (!m) return;
+      var from = ruKey(m[1]);
+      if (from) next[from] = { to: m[2].toLowerCase(), n: 2, manual: true };
+    });
+    ruSaveFixes(next);
+    loadRuBox();
+    acProgress("Spelling fixes saved.");
+  });
 
   // Cleanup / Roman-Urdu model picker
   var modelSel = document.getElementById("autoCapModel");

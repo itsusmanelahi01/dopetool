@@ -1,4 +1,10 @@
 {
+  "2.35.0": [
+    "Roman Urdu house-style rules: after any AI model, DopeTool fixes Hindi-style spellings to Urdu (jaroor → zaroor, bahut → bohut, vakt → waqt, kyunki → kyun keh), splits joined words (kardiya → kar diya, isliye → is liye) and cleans spacing.",
+    "Roman Urdu spelling fixes list in Auto Captions Setup — always applied, whatever model. Words you correct the same way twice in Review are learned automatically.",
+    "Claude models (Opus 5.5, Sonnet 5.5, Haiku 5.5) can now do the Roman Urdu / cleanup step — add a Claude API key in Setup.",
+    "Stronger Roman Urdu instructions for every model: Urdu (not Hindi) spelling and vocabulary, correct word spacing."
+  ],
   "2.34.5": [
     "With Language on Auto-detect, any Hindi/Urdu-script transcript is now always converted to Roman Urdu, even if the Roman Urdu box is off. Pick Hindi or Urdu as the language to keep the original script."
   ],
