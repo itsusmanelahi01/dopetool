@@ -2506,3 +2506,18 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
   box-shadow: 0 0 0 2px var(--accent-weak), 0 4px 14px var(--accent-weak);
 }
 .railScriptBtn.running { border-style: solid; border-color: var(--accent); color: var(--accent); }
+
+/* Review: spelling fixes learned from edits */
+.acLearnedBar { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+.acLearnedBar.hidden { display: none; }
+.acLearnedChip {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 10.5px; padding: 2px 4px 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--text);
+  border: 1px solid var(--accent);
+}
+.acLearnedX {
+  background: none; border: 0; color: var(--text-faint); cursor: pointer;
+  font-size: 10px; padding: 0 3px; line-height: 1;
+}
+.acLearnedX:hover { color: var(--text); }

@@ -1,4 +1,7 @@
 {
+  "2.35.1": [
+    "Retype a misspelled word in Review (or the Full transcript) and it is saved as a spelling fix right away — it is also fixed in the other captions, and applied every time after. Each saved fix shows as a chip; tap ✕ to forget a one-off correction."
+  ],
   "2.35.0": [
     "Roman Urdu house-style rules: after any AI model, DopeTool fixes Hindi-style spellings to Urdu (jaroor → zaroor, bahut → bohut, vakt → waqt, kyunki → kyun keh), splits joined words (kardiya → kar diya, isliye → is liye) and cleans spacing.",
     "Roman Urdu spelling fixes list in Auto Captions Setup — always applied, whatever model. Words you correct the same way twice in Review are learned automatically.",

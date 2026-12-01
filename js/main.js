@@ -8,7 +8,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.35.0
+// DopeTool main.js — v2.35.1
 
 var csInterface = new CSInterface();
 var currentTab = "colors";
@@ -1837,11 +1837,61 @@ function acShortTC(s) {
 }
 
 // Editable review: one row per caption (timecode + text field). Fix words, then create.
-// Text as it was before the editor touched it, to learn their spelling fixes.
-var acReviewOrig = null, acLastRoman = false;
-function acShowReview(segs, keepOrig) {
+var acLastRoman = false;
+
+// Review spelling-fix learning: when a row is edited and left, its swapped
+// words are saved as fixes, applied to every other row, and listed as chips
+// (✕ forgets a fix that was really a one-off correction).
+function acReplaceWord(text, from, to) {
+  return text.replace(new RegExp("(^|[^A-Za-z'])" + from.replace(/[^a-z']/g, "") + "(?=$|[^A-Za-z'])", "gi"), "$1" + to);
+}
+function acLearnFromRow(inp) {
+  var before = inp.getAttribute("data-orig") || "", after = inp.value;
+  inp.setAttribute("data-orig", after);
+  if (!acLastRoman || before === after) return;
+  var pairs = ruLearnFromEdit(before, after);
+  if (!pairs.length) return;
+  var inputs = document.querySelectorAll("#autoCapReviewList .acReviewInput"), others = 0;
+  pairs.forEach(function (p) {
+    for (var i = 0; i < inputs.length; i++) {
+      if (inputs[i] === inp) continue;
+      var v = acReplaceWord(inputs[i].value, p[0], p[1]);
+      if (v !== inputs[i].value) { inputs[i].value = v; inputs[i].setAttribute("data-orig", v); others++; }
+    }
+    acAddLearnedChip(p[0], p[1]);
+  });
+  acSyncReviewToSegments();
+  acProgress("Saved fix" + (pairs.length > 1 ? "es" : "") + ": " + pairs.map(function (p) { return p[0] + " → " + p[1]; }).join(", ") +
+    (others ? " — also fixed " + others + " other line" + (others > 1 ? "s" : "") : ""));
+}
+function acAddLearnedChip(from, to) {
+  var bar = document.getElementById("acLearnedBar");
+  if (!bar) return;
+  var old = bar.querySelector('[data-from="' + from + '"]');
+  if (old) old.parentNode.removeChild(old);
+  var chip = document.createElement("span");
+  chip.className = "acLearnedChip";
+  chip.setAttribute("data-from", from);
+  chip.innerText = from + " → " + to + " ";
+  var x = document.createElement("button");
+  x.className = "acLearnedX";
+  x.title = "Forget this fix (it was a one-off correction)";
+  x.innerText = "✕";
+  x.addEventListener("click", function () {
+    ruForgetFix(from);
+    chip.parentNode.removeChild(chip);
+    if (!bar.children.length) bar.classList.add("hidden");
+    acProgress("Forgot fix: " + from + " → " + to);
+  });
+  chip.appendChild(x);
+  bar.appendChild(chip);
+  bar.classList.remove("hidden");
+}
+
+function acShowReview(segs, keepChips) {
   acSegments = segs.slice();
-  if (!keepOrig) acReviewOrig = acSegments.map(function (s) { return s.text; });
+  var bar = document.getElementById("acLearnedBar");
+  if (bar && !keepChips) { bar.innerHTML = ""; bar.classList.add("hidden"); }
   var list = document.getElementById("autoCapReviewList");
   var panel = document.getElementById("autoCapReview");
   if (!list || !panel) { acImportSegments(segs); return; }
@@ -1857,6 +1907,8 @@ function acShowReview(segs, keepOrig) {
     inp.className = "acReviewInput";
     inp.value = seg.text;
     inp.setAttribute("data-idx", i);
+    inp.setAttribute("data-orig", seg.text);
+    inp.addEventListener("change", function () { acLearnFromRow(inp); });
     row.appendChild(tc);
     row.appendChild(inp);
     list.appendChild(row);
@@ -1883,10 +1935,6 @@ function acSyncReviewToSegments() {
 
 function acCreateFromReview() {
   acSyncReviewToSegments();
-  if (acLastRoman && acReviewOrig && acReviewOrig.length === acSegments.length) {
-    ruLearnFromEdits(acReviewOrig, acSegments.map(function (s) { return s.text; }));
-  }
-  acReviewOrig = null;
   var segs = acSegments.filter(function (s) { return s.text; });
   var panel = document.getElementById("autoCapReview");
   if (panel) panel.classList.add("hidden");
@@ -1909,8 +1957,15 @@ function acApplyTranscript() {
   var ta = document.getElementById("acTranscriptText");
   if (!ta) return;
   var lines = ta.value.split(/\r?\n/).map(function (l) { return l.replace(/^\s+|\s+$/g, ""); }).filter(function (l) { return l.length; });
-  // Map back by position (keeps each caption's timing)
-  for (var i = 0; i < acSegments.length; i++) { if (i < lines.length) acSegments[i].text = lines[i]; }
+  // Map back by position (keeps each caption's timing); retyped words are
+  // learned as spelling fixes, same as in the review rows.
+  for (var i = 0; i < acSegments.length; i++) {
+    if (i >= lines.length) continue;
+    if (acLastRoman && lines.length === acSegments.length) {
+      ruLearnFromEdit(acSegments[i].text, lines[i]).forEach(function (p) { acAddLearnedChip(p[0], p[1]); });
+    }
+    acSegments[i].text = lines[i];
+  }
   acShowReview(acSegments, true); // re-render the editable rows with the applied text
   var overlay = document.getElementById("acTranscriptOverlay");
   if (overlay) overlay.classList.add("hidden");
@@ -2109,25 +2164,27 @@ function acRomanUrduFix(text) {
     .replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
 }
 
-// Learn from the editor's fixes in Review: for each caption whose word count
-// didn't change, every word swapped for another (not just re-cased) is
-// counted; the second time the same swap shows up it is applied automatically.
-function ruLearnFromEdits(before, after) {
-  var map = ruFixes(), changed = false;
-  for (var i = 0; i < before.length && i < after.length; i++) {
-    var a = String(before[i] || "").split(/\s+/), b = String(after[i] || "").split(/\s+/);
-    if (a.length !== b.length || a.length > 14) continue;
-    for (var j = 0; j < a.length; j++) {
-      var x = ruKey(a[j]), y = b[j].toLowerCase().replace(/[^a-z'& ]/g, "");
-      if (!x || !y || x === y || x.length < 2) continue;
-      var e = map[x] || { to: y, n: 0 };
-      if (e.to !== y && !e.manual) e = { to: y, n: 0 };
-      if (e.manual) continue;
-      e.n++; map[x] = e; changed = true;
-    }
+// Learn from a Review edit: when a caption keeps its word count, every word
+// retyped as a different word (not just re-cased) becomes a spelling fix at
+// once. Common little words (ki/keh, ke, to…) are left alone because the
+// right spelling depends on the sentence. Returns the [wrong, right] pairs saved.
+var RU_NO_LEARN = {};
+("ki ke ka ko se to tou the thay main mein me mai hai hain par per ye yeh woh wo vo na nahi hi he bhi aur ya jo keh kay " +
+ "a an the is are was to of in on at for and or but it i you we they").split(" ").forEach(function (w) { RU_NO_LEARN[w] = 1; });
+function ruLearnFromEdit(before, after) {
+  var a = String(before || "").split(/\s+/).filter(Boolean), b = String(after || "").split(/\s+/).filter(Boolean);
+  if (a.length !== b.length) return [];
+  var map = ruFixes(), saved = [];
+  for (var j = 0; j < a.length; j++) {
+    var x = ruKey(a[j]), y = b[j].toLowerCase().replace(/[^a-z']/g, "");
+    if (!x || !y || x === y || x.length < 2 || RU_NO_LEARN[x]) continue;
+    map[x] = { to: y, n: 2, manual: true };
+    saved.push([x, y]);
   }
-  if (changed) ruSaveFixes(map);
+  if (saved.length) ruSaveFixes(map);
+  return saved;
 }
+function ruForgetFix(x) { var map = ruFixes(); delete map[x]; ruSaveFixes(map); }
 
 // Spelling list for the AI prompt (editors' fixes come first).
 function ruPromptRules() {
