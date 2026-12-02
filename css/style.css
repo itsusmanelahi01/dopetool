@@ -2896,3 +2896,32 @@ button:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible) { bo
 .setItemHead > div:first-child { flex: 1; }
 .setKeyRight { flex-shrink: 0; }
 @media (max-width: 320px) { .setSmallBtn { padding: 0 8px !important; } .setCard { padding: 0 10px; } }
+
+/* ═══ Auto Captions · style picker: dropdown + search + compact list ═══ */
+.acStylePicker { gap: 6px; padding: 8px 0 10px; }
+.acStyleFilters { display: flex; gap: 6px; }
+.acStyleFilters .hidden { display: none; }
+.acStyleClient { flex: 1 1 50%; min-width: 0; height: 30px; text-align: left; text-align-last: left; }
+.acStyleSearch { flex: 1 1 50%; min-width: 0; height: 30px; text-align: left; padding: 0 9px; }
+.acStyleList {
+  display: flex; flex-direction: column; gap: 2px;
+  max-height: 188px; overflow-y: auto; margin: 0 -4px; padding: 0 4px;
+}
+.acStyleItem {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 5px 8px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text);
+  text-align: left; cursor: pointer;
+}
+.acStyleItem:hover { background: var(--surface-2); }
+.acStyleItem.selected { background: var(--accent-soft); border-color: var(--accent); }
+.acStyleItemSwatch { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.15); }
+.acStyleItemText { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.acStyleItemName { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acStyleItemMeta { font-size: 10.5px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acStyleItemCheck { color: var(--accent-hover); display: none; }
+.acStyleItem.selected .acStyleItemCheck { display: inline-flex; }
+.acStyleItemCheck .dtIcon, .acStyleItem .dtIcon { margin: 0; }
+.acStyleEmpty { font-size: 11px; color: var(--text-faint); padding: 8px 4px; }
+.acStyleList .skelWrap-grid { grid-template-columns: 1fr; }
+.acStyleList .skelCard { height: 36px; }
+@media (max-width: 320px) { .acStyleFilters { flex-direction: column; } .acStyleClient, .acStyleSearch { flex: none; width: 100%; } }

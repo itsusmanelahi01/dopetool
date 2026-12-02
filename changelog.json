@@ -1,4 +1,7 @@
 {
+  "2.38.3": [
+    "Auto Captions style picker is tidier: a client dropdown and a search box (shown when you have many styles) replace the row of client pills, and styles are a compact one-line list with a check on the one you picked. The client you last used is remembered."
+  ],
   "2.38.2": [
     "No more orange box around buttons after clicking them.",
     "Caption style row stays on one line and shows more of the style name; client filters wrap instead of running off the edge.",

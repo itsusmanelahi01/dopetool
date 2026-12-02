@@ -13,7 +13,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.38.2
+// DopeTool main.js — v2.38.3
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -1389,31 +1389,56 @@ function loadAutoCapStyles() {
     var clients = [];
     styles.forEach(function (s) { var c = s.client || "Unassigned"; if (clients.indexOf(c) === -1) clients.push(c); });
     clients.sort();
-    var filter = "All";
+    // Filters: a client dropdown + a search box (remembered), then a compact
+    // one-line list. The chosen style shows a check.
+    var filter = "All", query = "";
+    try { var fc = localStorage.getItem("dopetool_ac_client"); if (fc && (fc === "All" || clients.indexOf(fc) >= 0)) filter = fc; } catch (e) {}
     var filterBar = document.getElementById("autoCapClientFilter");
-    function pills() {
-      filterBar.innerHTML = "";
-      ["All"].concat(clients).forEach(function (c) {
-        var pill = document.createElement("div");
-        pill.className = "captionClientPill" + (filter === c ? " active" : "");
-        pill.innerText = c;
-        pill.addEventListener("click", function () { filter = c; pills(); render(); });
-        filterBar.appendChild(pill);
-      });
-    }
+    filterBar.innerHTML = "";
+    var sel = document.createElement("select");
+    sel.className = "settingInput acSelect acStyleClient";
+    sel.setAttribute("aria-label", "Client");
+    ["All"].concat(clients).forEach(function (c) {
+      var o = document.createElement("option");
+      o.value = c; o.textContent = c === "All" ? "All clients" : c;
+      sel.appendChild(o);
+    });
+    sel.value = filter;
+    var search = document.createElement("input");
+    search.type = "text"; search.className = "settingInput acStyleSearch";
+    search.placeholder = "Search styles"; search.setAttribute("aria-label", "Search styles");
+    filterBar.appendChild(sel);
+    filterBar.appendChild(search);
+    if (clients.length < 2) sel.classList.add("hidden");
+    if (styles.length <= 6) search.classList.add("hidden"); // a short list needs no search
+    sel.addEventListener("change", function () {
+      filter = sel.value;
+      try { localStorage.setItem("dopetool_ac_client", filter); } catch (e) {}
+      render();
+    });
+    search.addEventListener("input", function () { query = search.value.toLowerCase().replace(/^\s+|\s+$/g, ""); render(); });
+
     function render() {
       grid.innerHTML = "";
-      var list = filter === "All" ? styles : styles.filter(function (s) { return (s.client || "Unassigned") === filter; });
-      if (!list.length) { grid.innerHTML = '<div style="color:#333348;font-size:11px;padding:8px;">No styles for this client.</div>'; return; }
+      var list = styles.filter(function (s) {
+        if (filter !== "All" && (s.client || "Unassigned") !== filter) return false;
+        return !query || (s.name + " " + (s.font || "") + " " + (s.client || "")).toLowerCase().indexOf(query) >= 0;
+      });
+      if (!list.length) { grid.innerHTML = '<div class="acStyleEmpty">No styles match.</div>'; return; }
       list.forEach(function (style) {
-        var card = document.createElement("div");
-        card.className = "captionStyleCard";
+        var card = document.createElement("button");
+        card.className = "acStyleItem";
+        var meta = [style.font, style.fontSize ? style.fontSize + "px" : ""].filter(Boolean).join(" · ");
+        if (filter === "All" && style.client) meta += (meta ? " · " : "") + style.client;
         card.innerHTML =
-          '<div class="captionSwatch" style="background-color:' + (style.color || "#888") + '"></div>' +
-          '<div class="captionStyleInfo"><div class="captionStyleName">' + style.name + '</div>' +
-          '<div class="captionStyleMeta">' + (style.font || "") + ' · ' + (style.fontSize || "") + 'px · ' + (style.client || "") + '</div></div>';
+          '<span class="acStyleItemSwatch" style="background-color:' + (style.color || "#888") + '"></span>' +
+          '<span class="acStyleItemText"><span class="acStyleItemName"></span><span class="acStyleItemMeta"></span></span>' +
+          '<span class="acStyleItemCheck">' + dtIcon("check", 13) + '</span>';
+        card.querySelector(".acStyleItemName").textContent = style.name;
+        card.querySelector(".acStyleItemMeta").textContent = meta;
+        card.title = style.name + (meta ? " — " + meta : "");
         function choose(collapse) {
-          var cards = document.querySelectorAll("#autoCapStyleGrid .captionStyleCard");
+          var cards = document.querySelectorAll("#autoCapStyleGrid .acStyleItem");
           for (var i = 0; i < cards.length; i++) cards[i].classList.remove("selected");
           card.classList.add("selected");
           selectedAutoStyle = style;
@@ -1428,7 +1453,7 @@ function loadAutoCapStyles() {
         grid.appendChild(card);
       });
     }
-    pills(); render();
+    render();
   }).catch(function (err) { grid.innerHTML = '<div style="color:#ff5566;font-size:11px;padding:8px;">Error: ' + err.message + '</div>'; });
 }
 
