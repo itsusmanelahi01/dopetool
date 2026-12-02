@@ -1,4 +1,8 @@
 {
+  "2.38.4": [
+    "Auto Captions language now defaults to English — on Auto-detect, Urdu speech came out in Urdu script; English gives clean Roman Urdu. If you had Auto-detect saved it switches to English once; you can still pick Auto-detect, Hindi or Urdu under Advanced.",
+    "Any leftover Hindi/Urdu script is romanized on English too, not only on Auto-detect."
+  ],
   "2.38.3": [
     "Auto Captions style picker is tidier: a client dropdown and a search box (shown when you have many styles) replace the row of client pills, and styles are a compact one-line list with a check on the one you picked. The client you last used is remembered."
   ],

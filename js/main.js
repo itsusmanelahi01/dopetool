@@ -13,7 +13,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.38.3
+// DopeTool main.js — v2.38.4
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -2018,6 +2018,15 @@ function acStyleText(segs) {
     ["autoCapNoPunct", "dopetool_ac_nopunct"], ["autoCapAmp", "dopetool_ac_amp"],
     ["autoCapRoman", "dopetool_ac_roman"], ["autoCapLang", "dopetool_ac_lang"]
   ];
+  // English is now the default language: on Auto-detect Whisper writes Urdu
+  // in Urdu script, while English gives Latin text that romanizes cleanly.
+  // Move an older saved "Auto-detect" over once; picking it again later sticks.
+  try {
+    if (!localStorage.getItem("dopetool_ac_lang_v2")) {
+      if (localStorage.getItem("dopetool_ac_lang") === "auto") localStorage.setItem("dopetool_ac_lang", "en");
+      localStorage.setItem("dopetool_ac_lang_v2", "1");
+    }
+  } catch (e) {}
   function sync() {
     if (row) row.style.display = aware.checked ? "" : "none";
     if (smartRow) smartRow.style.display = aware.checked ? "" : "none";
@@ -2047,7 +2056,7 @@ function acStyleText(segs) {
 var AC_PRESET_FIELDS = ["autoCapWords", "autoCapRoman", "autoCapReviewChk", "autoCapAware", "autoCapPause", "autoCapSmart",
   "autoCapCase", "autoCapNoPunct", "autoCapAmp", "autoCapLang", "autoCapVOffset", "autoCapFade", "autoCapUseNull"];
 var AC_BUILTIN_PRESETS = [
-  { name: "Reels · Hinglish lowercase", builtin: true, s: { autoCapWords: "3", autoCapRoman: true, autoCapReviewChk: true, autoCapAware: true, autoCapPause: "natural", autoCapSmart: true, autoCapCase: "lower", autoCapNoPunct: true, autoCapAmp: true, autoCapLang: "auto" } },
+  { name: "Reels · Hinglish lowercase", builtin: true, s: { autoCapWords: "3", autoCapRoman: true, autoCapReviewChk: true, autoCapAware: true, autoCapPause: "natural", autoCapSmart: true, autoCapCase: "lower", autoCapNoPunct: true, autoCapAmp: true, autoCapLang: "en" } },
   { name: "YouTube · English", builtin: true, s: { autoCapWords: "5", autoCapRoman: false, autoCapReviewChk: true, autoCapAware: true, autoCapPause: "natural", autoCapSmart: true, autoCapCase: "asis", autoCapNoPunct: false, autoCapAmp: false, autoCapLang: "en" } }
 ];
 function acUserPresets() { try { return JSON.parse(localStorage.getItem("dopetool_ac_presets") || "[]") || []; } catch (e) { return []; } }
@@ -2662,10 +2671,10 @@ function autoCapRun() {
       var segments = (data && data.segments) || [];
       function proceed(segs) {
         function done(r) { acFinish(acStyleText(r)); }
-        // Hindi/Urdu script with Language on Auto always gets romanized, even if
+        // Hindi/Urdu script (on English or Auto) always gets romanized, even if
         // the Roman box is off: pick Hindi or Urdu explicitly to keep the script.
         var scripted = segs.some(function (s) { return /[ऀ-ॿ؀-ۿ]/.test(s.text); });
-        acLastRoman = roman || (scripted && lang === "auto");
+        acLastRoman = roman || (scripted && (lang === "auto" || lang === "en"));
         if (acLastRoman) acRomanize(key, segs, function (e2, r) { if (e2) acProgress("Romanize failed: " + e2); else done(r); });
         else acCorrect(key, segs, function (e2, r) { done(r || segs); });
       }
