@@ -13,7 +13,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.38.4
+// DopeTool main.js — v2.39.0
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -3836,6 +3836,23 @@ function tkEval(script) {
   function showDuration() { var m = document.getElementById("qdDuration"); if (m) m.innerText = "Duration " + (parseFloat(fD && fD.value) || DEF.durationFrames) + "f"; }
   showDuration();
   if (fD) fD.addEventListener("change", showDuration);
+
+  // Collapse the whole quick-tools card to one line (remembered) — handy in
+  // short or wide docked panels.
+  var dock = document.getElementById("quickDock"), col = document.getElementById("qdCollapse");
+  function setCollapsed(on) {
+    dock.classList.toggle("qdCollapsed", on);
+    if (col) {
+      col.setAttribute("aria-expanded", on ? "false" : "true");
+      col.title = on ? "Show quick tools" : "Hide quick tools";
+      col.setAttribute("aria-label", col.title);
+    }
+    try { localStorage.setItem("dopetool_qd_collapsed", on ? "1" : "0"); } catch (e) {}
+  }
+  var startCollapsed = false;
+  try { startCollapsed = localStorage.getItem("dopetool_qd_collapsed") === "1"; } catch (e) {}
+  setCollapsed(startCollapsed);
+  if (col) col.addEventListener("click", function (e) { e.stopPropagation(); setCollapsed(!dock.classList.contains("qdCollapsed")); });
 
   // Settings toggle
   var gear = document.getElementById("tkAnimSettingsBtn");

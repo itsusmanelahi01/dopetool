@@ -2925,3 +2925,47 @@ button:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible) { bo
 .acStyleList .skelWrap-grid { grid-template-columns: 1fr; }
 .acStyleList .skelCard { height: 36px; }
 @media (max-width: 320px) { .acStyleFilters { flex-direction: column; } .acStyleClient, .acStyleSearch { flex: none; width: 100%; } }
+
+/* ═══ REVAMP · QUICK TOOLS IN WIDE / SHORT PANELS ═══ */
+.qdGroup { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.qdGear { order: 1; }
+.qdCollapse {
+  order: 2; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer;
+  color: var(--text-faint); display: inline-flex; align-items: center; justify-content: center; border-radius: 6px;
+}
+.qdCollapse:hover { color: var(--text); background: var(--surface-2); }
+.qdCollapse .dtIcon { margin: 0; transform: rotate(180deg); transition: transform 0.15s; }
+#quickDock.qdCollapsed .qdCollapse .dtIcon { transform: none; }
+#quickDock.qdCollapsed { padding-top: 6px; padding-bottom: 6px; }
+#quickDock.qdCollapsed .qdGrid, #quickDock.qdCollapsed .qdGroupAlign, #quickDock.qdCollapsed .qdDivider,
+#quickDock.qdCollapsed .tkQuickSettings, #quickDock.qdCollapsed .qdGear, #quickDock.qdCollapsed #qdDuration { display: none; }
+
+/* Wide panels (docked along the top/bottom): Quick and Align side by side, buttons keep their size */
+@media (min-width: 560px) {
+  #quickDock { flex-direction: row; flex-wrap: wrap; align-items: flex-start; column-gap: 16px; }
+  .qdGroup { flex: 0 1 auto; }
+  .qdGroupQuick { flex: 1 1 auto; }
+  .qdDivider { width: 1px; height: auto; align-self: stretch; }
+  .tkQuickBar.qdGrid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .qdGrid .tkQuickBtn { width: 32px; height: 32px; flex: none; }
+  #quickDock .tkQuickSettings { flex: 1 0 100%; }
+  #quickDock.qdCollapsed .qdGroupQuick { flex: 1 1 auto; }
+}
+
+/* Short panels: tighten everything vertical */
+@media (max-height: 520px) {
+  #appRail { padding: 6px 0; gap: 2px; overflow-y: auto; scrollbar-width: none; }
+  #appRail::-webkit-scrollbar { display: none; }
+  .railBrand { display: none; }
+  .railTabs { gap: 2px; }
+  .railBtn { width: 32px; height: 30px; flex-shrink: 0; }
+  #quickDock { margin: 6px 10px 0; padding: 7px 8px; gap: 6px; }
+  .qdHead { min-height: 20px; }
+  .qdGrid .tkQuickBtn { height: 28px; }
+  @media (min-width: 560px) { .qdGrid .tkQuickBtn { width: 28px; } }
+  .clientHeader { padding: 8px 12px 4px; }
+  .clientViewName { font-size: 13.5px; }
+  .clientViewCount { display: none; }
+}
+@media (min-width: 560px) { .qdDivider { display: none; } .qdGroupAlign { flex: 1 1 auto; } }
+#quickDock.qdCollapsed .qdCollapse { margin-left: auto; }

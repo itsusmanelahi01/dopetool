@@ -1,4 +1,9 @@
 {
+  "2.39.0": [
+    "Works in a wide, short panel too (docked along the top or bottom): Quick and Align sit side by side in one row and buttons keep their size instead of stretching.",
+    "Short panels tighten up: smaller headers, a compact rail that scrolls, and smaller quick buttons.",
+    "New arrow on the quick tools card to fold it down to one line — remembered next time."
+  ],
   "2.38.4": [
     "Auto Captions language now defaults to English — on Auto-detect, Urdu speech came out in Urdu script; English gives clean Roman Urdu. If you had Auto-detect saved it switches to English once; you can still pick Auto-detect, Hindi or Urdu under Advanced.",
     "Any leftover Hindi/Urdu script is romanized on English too, not only on Auto-detect."
