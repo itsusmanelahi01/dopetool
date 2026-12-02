@@ -2862,3 +2862,37 @@ label.settingLabel { display: flex; flex-direction: row-reverse; align-items: ce
 .acStylePicker.hidden { display: none; }
 .acBody .captionSettings label.settingLabel { font-size: 12px; }
 #autoCapWords + .settingUnit { display: none; }
+
+/* ═══ REVAMP · FOCUS + NARROW PANELS ═══ */
+/* No browser focus box on click (CEP draws an orange outline); keyboard focus keeps a soft ring */
+button:focus, [role="button"]:focus, select:focus, input:focus, textarea:focus, summary:focus, .railBtn:focus { outline: none; }
+button:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible) { box-shadow: none; }
+.acStyleRow:focus-visible { box-shadow: none; background: var(--surface-2); }
+
+/* Caption style row: label stays on one line, the style name takes the rest */
+.acStyleRow .settingLabel { white-space: nowrap; flex-shrink: 0; }
+.acStyleValue { flex: 1; min-width: 0; max-width: none; justify-content: flex-end; }
+.acStyleValue #acStyleName { min-width: 0; }
+
+/* Client pills wrap instead of running off the edge */
+.captionClientFilter { flex-wrap: wrap; overflow: visible; padding-bottom: 0; margin: 0; }
+
+/* Rows that can't fit side by side wrap neatly */
+.setItemRow { flex-wrap: wrap; }
+.setItemHead { gap: 8px; }
+.setItemHead > div:first-child { min-width: 0; }
+.setKeyRight .tkHint { white-space: nowrap; }
+.acSetupWarn span:not(.acSetupWarnGo) { flex: 1; min-width: 0; }
+
+@media (max-width: 320px) {
+  .tkQuickBar.qdGrid { grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); }
+  .qdHead .qdMeta:not(#qdDuration) { display: none; }
+  .setKeyRight .tkHint { display: none; }          /* the button already says Add key / Change */
+  .tkHeader .tkHint { display: none; }             /* "select a text layer" hints */
+  .acSetupWarnGo { display: none; }                /* the whole note is clickable */
+  .acBody, .setBody, .toolkitBody { padding-left: 10px; padding-right: 10px; }
+  .clientHeader { padding-left: 12px; padding-right: 12px; }
+}
+.setItemHead > div:first-child { flex: 1; }
+.setKeyRight { flex-shrink: 0; }
+@media (max-width: 320px) { .setSmallBtn { padding: 0 8px !important; } .setCard { padding: 0 10px; } }
