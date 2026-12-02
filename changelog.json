@@ -1,4 +1,8 @@
 {
+  "2.38.1": [
+    "Auto Captions decluttered: the file is one card (drop, or click to browse), the chosen caption style is a single row that opens the style list only when you want to change it (and your last style is remembered), and every secondary option lives under one Advanced section.",
+    "The key / ffmpeg line only appears when something is missing, as a tap-to-fix note. Keys & models moved to a small icon in the header, and the Groq quota moved to Settings."
+  ],
   "2.38.0": [
     "Closer to the new design: the quick tools card now has two labelled groups — Quick (with the current duration and the settings gear) and Align — in even rows.",
     "Slimmer rail with icon-only buttons (hover for the name).",

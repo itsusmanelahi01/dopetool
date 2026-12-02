@@ -546,48 +546,39 @@
     <div class="clientHeader">
       <div class="clientHeaderInfo">
         <div class="clientViewName">Auto Captions</div>
-        <div class="clientViewCount">Transcribe audio → styled captions (Groq)</div>
+        <div class="clientViewCount">Transcribe, phrase and style in one go</div>
       </div>
+      <button id="acSetupOpen" class="acIconBtn" title="Keys &amp; models" aria-label="Keys and models"><i data-icon="settings" data-size="15"></i></button>
     </div>
 
-    <div class="captionBody">
+    <div class="captionBody acBody">
 
-      <div class="acSetupRow">
-        <span id="acSetupSummary" class="tkHint"></span>
-        <button id="acSetupOpen" class="acLinkBtn"><i data-icon="settings"></i>Keys &amp; models</button>
+      <button id="acSetupSummary" class="acSetupWarn hidden"></button>
+
+      <div class="acPresetRow">
+        <select id="acPreset" class="settingInput acSelect setFull" aria-label="Preset"></select>
+        <button id="acPresetSave" class="acIconBtn" title="Save current settings as a preset" aria-label="Save as preset"><i data-icon="save" data-size="15"></i></button>
+      </div>
+      <div id="acPresetNameRow" class="srtRow hidden">
+        <input type="text" id="acPresetName" class="settingInput setFull" placeholder="Preset name, e.g. Client X reels" aria-label="Preset name" />
+        <button id="acPresetNameOk" class="srtBrowseBtn">Save</button>
+      </div>
+      <button id="acPresetDelete" class="acLinkBtn hidden">Delete this preset</button>
+
+      <div id="autoCapFile" class="acDrop" role="button" tabindex="0" title="Drop audio or video here, or click to browse">
+        <span class="acDropIcon"><i data-icon="music" data-size="16"></i></span>
+        <span class="acDropText"><span id="autoCapFileName" class="acDropName">Drop audio or video</span><span id="autoCapFileMeta" class="acDropMeta">or click to browse</span></span>
       </div>
 
-      <div class="captionSection">
-        <label class="captionLabel" for="acPreset">Preset</label>
-        <div class="srtRow">
-          <select id="acPreset" class="settingInput acSelect setFull"></select>
-          <button id="acPresetSave" class="srtBrowseBtn">Save as…</button>
+      <div class="captionSettings">
+        <button id="acStyleToggle" class="settingRow acStyleRow" aria-expanded="true">
+          <span class="settingLabel">Caption style</span>
+          <span class="acStyleValue"><span id="acStyleSwatch" class="acStyleSwatch hidden"></span><span id="acStyleName">Choose</span><i data-icon="chevron" data-size="13"></i></span>
+        </button>
+        <div id="acStylePicker" class="acStylePicker">
+          <div id="autoCapClientFilter" class="captionClientFilter"></div>
+          <div id="autoCapStyleGrid" class="captionStyleGrid"></div>
         </div>
-        <div id="acPresetNameRow" class="srtRow hidden">
-          <input type="text" id="acPresetName" class="settingInput setFull" placeholder="Preset name, e.g. Client X reels" aria-label="Preset name" />
-          <button id="acPresetNameOk" class="srtBrowseBtn">Save</button>
-        </div>
-        <button id="acPresetDelete" class="acLinkBtn hidden">Delete this preset</button>
-      </div>
-      <div id="acUsage" class="acUsage"></div>
-
-      <div class="captionSection">
-        <div class="captionLabel"><span class="stepNum">1</span> Audio or Video</div>
-        <div class="srtRow">
-          <div id="autoCapFile" class="srtFilePath">Drop audio/video here, or Browse</div>
-          <button id="autoCapBrowse" class="srtBrowseBtn">Browse</button>
-        </div>
-      </div>
-
-      <div class="captionSection">
-        <div class="captionLabel"><span class="stepNum">2</span> Text Style <span style="color:#444458;font-weight:400;">— click to select</span></div>
-        <div id="autoCapClientFilter" class="captionClientFilter"></div>
-        <div id="autoCapStyleGrid" class="captionStyleGrid"><div class="skelWrap skelWrap-grid" aria-label="Loading"><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div><div class="skel skelCard"><span class="skelLine"></span><span class="skelLine skelShort"></span></div></div></div>
-      </div>
-
-      <div class="captionSection">
-        <div class="captionLabel"><span class="stepNum">3</span> Settings</div>
-        <div class="captionSettings">
           <div class="settingRow">
             <span class="settingLabel" id="autoCapWordsLabel">Max words per caption</span>
             <input type="number" id="autoCapWords" value="4" min="1" max="12" class="settingInput" />
@@ -598,16 +589,15 @@
               <input type="checkbox" id="autoCapRoman" checked style="margin-right:6px;" />
               Roman Urdu / Hinglish
             </label>
-            <span class="acInfo" data-tip="For mixed English + Urdu speech: Urdu/Hindi is written in Roman letters in the channel spelling style (tou, keh, aap, nahi, aik, -ay endings…) and English words stay in English — never Hindi or Urdu script. Keep Language on Auto-detect. Turn off only if you want captions in Hindi/Urdu script.">i</span>
           </div>
           <div class="settingRow">
             <label class="settingLabel">
               <input type="checkbox" id="autoCapReviewChk" checked style="margin-right:6px;" />
-              Review &amp; edit before creating
+              Review before creating
             </label>
           </div>
           <details class="acAdvanced">
-            <summary>Advanced <span class="acSummaryHint">pauses, AI phrasing, text case</span></summary>
+            <summary>Advanced</summary>
             <div class="settingRow">
               <label class="settingLabel">
                 <input type="checkbox" id="autoCapAware" checked style="margin-right:6px;" />
@@ -657,9 +647,6 @@
                 <option value="ur">Urdu</option>
               </select>
             </div>
-          </details>
-          <details class="acAdvanced">
-            <summary>Placement &amp; styling</summary>
             <div class="settingRow">
               <span class="settingLabel">Vertical Offset</span>
               <input type="number" id="autoCapVOffset" value="200" class="settingInput" />
@@ -677,7 +664,6 @@
               </label>
             </div>
           </details>
-        </div>
       </div>
 
       <button id="autoCapRunBtn" class="importBtn"><i data-icon="sparkle"></i>Transcribe</button>
@@ -748,6 +734,7 @@
           </div>
         </div>
         <div class="setFoot">Free Groq key: <b>console.groq.com/keys</b> · Claude: <b>platform.claude.com</b>. Keys stay on this computer.</div>
+        <div id="acUsage" class="setFoot"></div>
       </section>
 
       <section class="setSection">

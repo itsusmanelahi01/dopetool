@@ -13,7 +13,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.38.0
+// DopeTool main.js — v2.38.1
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -33,7 +33,10 @@ var DT_ICONS = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
-  upload: '<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>'
+  upload: '<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>'
 };
 function dtIcon(name, size) {
   var s = size || 14;
@@ -1347,15 +1350,38 @@ function refreshGroqKeyState() {
   if (input && key && !input.value) input.value = key;
 }
 
+// Chosen caption style shows as one row; the grid opens only to change it.
+function acSavedStyleKey() { try { return localStorage.getItem("dopetool_ac_style") || ""; } catch (e) { return ""; } }
+function acShowChosenStyle(style, collapse) {
+  var n = document.getElementById("acStyleName"), sw = document.getElementById("acStyleSwatch");
+  if (n) n.innerText = style ? style.name : "Choose";
+  if (sw) { sw.classList.toggle("hidden", !style); if (style) sw.style.background = style.color || "#888"; }
+  if (collapse) acToggleStylePicker(false);
+}
+function acToggleStylePicker(open) {
+  var pk = document.getElementById("acStylePicker"), t = document.getElementById("acStyleToggle");
+  if (!pk) return;
+  if (open == null) open = pk.classList.contains("hidden");
+  pk.classList.toggle("hidden", !open);
+  if (t) t.setAttribute("aria-expanded", open ? "true" : "false");
+}
+(function () {
+  var t = document.getElementById("acStyleToggle");
+  if (t) t.addEventListener("click", function () { acToggleStylePicker(); });
+})();
+
 // Style picker (mirrors the Caption Importer, rendered into the Auto Captions grid)
 function loadAutoCapStyles() {
   var grid = document.getElementById("autoCapStyleGrid");
   if (!grid) return;
   refreshGroqKeyState();
+  acUpdateSetupSummary(true); // key warning right away; ffmpeg result follows
   acRefreshFfmpegState();
   acRenderUsage();
   grid.innerHTML = dtSkeleton(4);
   selectedAutoStyle = null;
+  acShowChosenStyle(null, false);
+  acToggleStylePicker(true);
   db.collection("textstyles").get().then(function (snapshot) {
     var styles = [];
     snapshot.forEach(function (doc) { var d = doc.data(); if (d.placeholder || d.type === "ffx") return; styles.push(d); });
@@ -1386,13 +1412,19 @@ function loadAutoCapStyles() {
           '<div class="captionSwatch" style="background-color:' + (style.color || "#888") + '"></div>' +
           '<div class="captionStyleInfo"><div class="captionStyleName">' + style.name + '</div>' +
           '<div class="captionStyleMeta">' + (style.font || "") + ' · ' + (style.fontSize || "") + 'px · ' + (style.client || "") + '</div></div>';
-        card.addEventListener("click", function () {
+        function choose(collapse) {
           var cards = document.querySelectorAll("#autoCapStyleGrid .captionStyleCard");
           for (var i = 0; i < cards.length; i++) cards[i].classList.remove("selected");
           card.classList.add("selected");
           selectedAutoStyle = style;
-          acStatus("Style: " + style.name);
+          acShowChosenStyle(style, collapse);
+        }
+        card.addEventListener("click", function () {
+          choose(true);
+          try { localStorage.setItem("dopetool_ac_style", (style.client || "") + "|" + style.name); } catch (e) {}
         });
+        if (!selectedAutoStyle && acSavedStyleKey() === (style.client || "") + "|" + style.name) choose(true);
+        else if (selectedAutoStyle === style) card.classList.add("selected");
         grid.appendChild(card);
       });
     }
@@ -1403,9 +1435,11 @@ function loadAutoCapStyles() {
 function setAutoCapFile(path) {
   autoCapAudioPath = path;
   var parts = path.split(/[\/\\]/);
-  var el = document.getElementById("autoCapFile");
-  if (el) { el.innerText = parts[parts.length - 1]; el.title = path; }
-  acStatus("Audio: " + parts[parts.length - 1]);
+  var zone = document.getElementById("autoCapFile");
+  var name = document.getElementById("autoCapFileName"), meta = document.getElementById("autoCapFileMeta");
+  if (name) name.innerText = parts[parts.length - 1];
+  if (meta) meta.innerText = "Ready · click to change";
+  if (zone) { zone.title = path; zone.classList.add("hasFile"); }
 }
 
 // ---- Groq requests via curl ----
@@ -1639,9 +1673,14 @@ function acUpdateSetupSummary(ff) {
   var el = document.getElementById("acSetupSummary");
   if (!el) return;
   var key = getGroqKey();
-  el.innerHTML = '<span class="dtInline">' + dtIcon(key ? "check" : "x", 11) + ' Key</span> · <span class="dtInline">' + dtIcon(ff ? "check" : "x", 11) + ' ffmpeg</span>';
-  el.style.color = (key && ff) ? "#8fe0c0" : "#8888aa";
+  var msg = !key ? "Add your free Groq key to start" : (!ff ? "Install ffmpeg for video & big files" : "");
+  el.classList.toggle("hidden", !msg);
+  el.innerHTML = msg ? dtIcon("alert", 13) + "<span>" + msg + "</span><span class=\"acSetupWarnGo\">Open Settings</span>" : "";
 }
+(function () {
+  var w = document.getElementById("acSetupSummary");
+  if (w) w.addEventListener("click", function () { navTo("settings"); });
+})();
 function acPrepareAudio(inputPath, cb) {
   var os = require("os"), fsx = require("fs"), pathx = require("path");
   var size = 0;
@@ -2730,6 +2769,7 @@ function autoCapRun() {
   // Settings view refresh: key states, ffmpeg, spellings, version.
   window.dtSettingsRefresh = function () {
     syncKeyRows();
+    acRenderUsage();
     refreshGroqKeyState();
     acRefreshFfmpegState();
     refreshClaudeKeyState();
@@ -2771,6 +2811,10 @@ function autoCapRun() {
 
   var zone = document.getElementById("autoCapFile");
   if (zone) {
+    // The whole card is the browse button too.
+    function pick() { csInterface.evalScript("pickAudioFile()", function (r) { if (r && r !== "undefined" && r !== "") setAutoCapFile(r); }); }
+    zone.addEventListener("click", pick);
+    zone.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
     function stop(e) { e.preventDefault(); e.stopPropagation(); }
     ["dragenter", "dragover"].forEach(function (ev) { zone.addEventListener(ev, function (e) { stop(e); zone.classList.add("dropActive"); }); });
     ["dragleave", "dragend"].forEach(function (ev) { zone.addEventListener(ev, function (e) { stop(e); zone.classList.remove("dropActive"); }); });
