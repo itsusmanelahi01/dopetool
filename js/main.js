@@ -13,7 +13,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.39.0
+// DopeTool main.js — v2.40.0
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -1740,13 +1740,14 @@ function acPrepareAudio(inputPath, cb) {
 function acGroupWords(words, n) {
   var segs = [];
   for (var i = 0; i < words.length; i += n) {
-    var chunk = words.slice(i, i + n);
+    var chunk = words.slice(i, i + n).filter(function (w) { return String(w.word || "").replace(/\s+/g, ""); });
+    if (!chunk.length) continue;
     var txt = chunk.map(function (w) { return (w.word || "").replace(/^\s+|\s+$/g, ""); }).join(" ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
     if (!txt) continue;
     var a = chunk[0].start, b = chunk[chunk.length - 1].end;
     if (typeof a !== "number") a = (segs.length ? segs[segs.length - 1].outSec : 0);
     if (typeof b !== "number" || b <= a) b = a + 0.3;
-    segs.push({ inSec: a, outSec: b, text: txt });
+    segs.push({ inSec: a, outSec: b, text: txt, wt: chunk.map(function (w) { return Number(w.start); }) });
   }
   // Hold each caption until the next one starts (removes flicker on tiny gaps),
   // but don't linger more than ~1.2s into a real pause.
@@ -1896,7 +1897,8 @@ function acGroupWordsAware(words, segments, maxWords, sensitivity, sem) {
     return {
       inSec: W[ch[0]].start,
       outSec: W[ch[ch.length - 1]].end,
-      text: ch.map(function (ix) { return W[ix].text; }).join(" ").replace(/\s+/g, " ")
+      text: ch.map(function (ix) { return W[ix].text; }).join(" ").replace(/\s+/g, " "),
+      wt: ch.map(function (ix) { return W[ix].start; }) // each word's start, for splitting in Review
     };
   });
   for (var q = 0; q < segs.length; q++) {
@@ -2000,7 +2002,7 @@ function acStyleText(segs) {
     if (mode === "lower") t = t.toLowerCase();
     else if (mode === "upper") t = t.toUpperCase();
     t = t.replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
-    return { inSec: s.inSec, outSec: s.outSec, text: t };
+    return { inSec: s.inSec, outSec: s.outSec, text: t, wt: s.wt };
   });
 }
 
@@ -2236,7 +2238,7 @@ function acAddLearnedChip(from, to) {
   bar.classList.remove("hidden");
 }
 
-function acShowReview(segs, keepChips) {
+function acShowReview(segs, keepChips, noScroll) {
   acSegments = segs.slice();
   var bar = document.getElementById("acLearnedBar");
   if (bar && !keepChips) { bar.innerHTML = ""; bar.classList.add("hidden"); }
@@ -2257,13 +2259,77 @@ function acShowReview(segs, keepChips) {
     inp.setAttribute("data-idx", i);
     inp.setAttribute("data-orig", seg.text);
     inp.addEventListener("change", function () { acLearnFromRow(inp); });
+    inp.addEventListener("keydown", function (e) { acReviewKey(e, inp, i); });
     row.appendChild(tc);
     row.appendChild(inp);
     list.appendChild(row);
   });
   panel.classList.remove("hidden");
+  if (noScroll) return;
   acProgress("Review " + acSegments.length + " captions, fix any words, then Create.");
   try { panel.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {}
+}
+
+// ---- Review editing like CapCut: Enter splits a caption at the cursor,
+// Backspace at the start joins it to the one above (Delete at the end joins
+// the next), arrow keys move between captions. A split is timed at the start
+// of the first word that moves down, when the word timings still line up.
+function acWordCount(t) { return String(t || "").split(/\s+/).filter(Boolean).length; }
+function acSplitTime(seg, leftText, rightText) {
+  var k = acWordCount(leftText);
+  if (seg.wt && seg.wt.length === acWordCount(seg.text) && k > 0 && k < seg.wt.length && isFinite(seg.wt[k])) return seg.wt[k];
+  var a = leftText.length, b = rightText.length; // fallback: share time by length
+  return seg.inSec + (seg.outSec - seg.inSec) * (a / Math.max(1, a + b));
+}
+function acReviewRerender(focusIdx, caret) {
+  var list = document.getElementById("autoCapReviewList"), top = list ? list.scrollTop : 0;
+  acShowReview(acSegments, true, true);
+  if (list) list.scrollTop = top;
+  var inp = document.querySelector('#autoCapReviewList .acReviewInput[data-idx="' + focusIdx + '"]');
+  if (!inp) return;
+  inp.focus();
+  var pos = caret === "end" ? inp.value.length : (caret || 0);
+  try { inp.setSelectionRange(pos, pos); } catch (e) {}
+}
+function acReviewKey(e, inp, i) {
+  var pos = inp.selectionStart, endPos = inp.selectionEnd, v = inp.value;
+  var editKey = e.key === "Enter" || e.key === "Backspace" || e.key === "Delete";
+  if (editKey && inp.getAttribute("data-orig") !== v && acWordCount(v) === acWordCount(inp.getAttribute("data-orig"))) acLearnFromRow(inp);
+  if (e.key === "Enter") {
+    e.preventDefault();
+    acSyncReviewToSegments();
+    var left = v.slice(0, pos).replace(/\s+$/, ""), right = v.slice(endPos).replace(/^\s+/, "");
+    if (!left || !right) return; // nothing to move
+    var seg = acSegments[i], t = acSplitTime(seg, left, right), k = acWordCount(left);
+    var wtOk = seg.wt && seg.wt.length === acWordCount(seg.text);
+    var a = { inSec: seg.inSec, outSec: t, text: left, wt: wtOk ? seg.wt.slice(0, k) : null };
+    var b = { inSec: t, outSec: seg.outSec, text: right, wt: wtOk ? seg.wt.slice(k) : null };
+    acSegments.splice(i, 1, a, b);
+    acReviewRerender(i + 1, 0);
+    acProgress("Split into 2 captions — " + acSegments.length + " now.");
+  } else if (e.key === "Backspace" && pos === 0 && endPos === 0 && i > 0) {
+    e.preventDefault();
+    acSyncReviewToSegments();
+    acJoinCaptions(i - 1);
+  } else if (e.key === "Delete" && pos === v.length && endPos === v.length && i < acSegments.length - 1) {
+    e.preventDefault();
+    acSyncReviewToSegments();
+    acJoinCaptions(i);
+  } else if ((e.key === "ArrowUp" && i > 0) || (e.key === "ArrowDown" && i < acSegments.length - 1)) {
+    e.preventDefault();
+    var next = document.querySelector('#autoCapReviewList .acReviewInput[data-idx="' + (e.key === "ArrowUp" ? i - 1 : i + 1) + '"]');
+    if (next) { next.focus(); var p2 = Math.min(pos, next.value.length); try { next.setSelectionRange(p2, p2); } catch (x) {} }
+  }
+}
+// Join caption j with the one after it; the cursor lands at the seam.
+function acJoinCaptions(j) {
+  var a = acSegments[j], b = acSegments[j + 1];
+  if (!a || !b) return;
+  var seam = a.text.length;
+  var wt = (a.wt && b.wt && a.wt.length === acWordCount(a.text) && b.wt.length === acWordCount(b.text)) ? a.wt.concat(b.wt) : null;
+  acSegments.splice(j, 2, { inSec: a.inSec, outSec: b.outSec, text: (a.text + " " + b.text).replace(/\s+/g, " ").replace(/^\s+|\s+$/g, ""), wt: wt });
+  acReviewRerender(j, seam + (a.text && b.text ? 1 : 0));
+  acProgress("Joined 2 captions — " + acSegments.length + " now.");
 }
 
 function acHideReview() {
@@ -2565,7 +2631,7 @@ function acRomanize(key, segs, cb) {
   var NON_LATIN = /[\u0900-\u097F\u0600-\u06FF]/; // Devanagari or Arabic/Urdu
   var CHUNK = 40; // process in batches so long transcripts never get truncated
   // Start from a copy (raw text) so any un-processed line still ships something.
-  var out = segs.map(function (s) { return { inSec: s.inSec, outSec: s.outSec, text: s.text }; });
+  var out = segs.map(function (s) { return { inSec: s.inSec, outSec: s.outSec, text: s.text, wt: s.wt }; });
   var pos = 0;
 
   // After the main pass, re-send only the lines that still contain Hindi/Urdu
@@ -2637,7 +2703,7 @@ function acCorrect(key, segs, cb) {
     if (!content) { cb(null, segs); return; }
     var map = {};
     content.split(/\n+/).forEach(function (ln) { var m = ln.match(/^\s*(\d+)\.\s*(.+)$/); if (m) map[parseInt(m[1], 10)] = m[2].replace(/^\s+|\s+$/g, ""); });
-    cb(null, segs.map(function (s, i) { return { inSec: s.inSec, outSec: s.outSec, text: map[i + 1] || s.text }; }));
+    cb(null, segs.map(function (s, i) { return { inSec: s.inSec, outSec: s.outSec, text: map[i + 1] || s.text, wt: s.wt }; }));
   });
 }
 

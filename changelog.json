@@ -1,4 +1,8 @@
 {
+  "2.40.0": [
+    "Review captions like CapCut: press Enter to split a caption at the cursor — the words after it become a new caption, timed from when that word is actually spoken.",
+    "Backspace at the start of a caption joins it to the one above; Delete at the end joins the next one; the up/down arrows move between captions."
+  ],
   "2.39.0": [
     "Works in a wide, short panel too (docked along the top or bottom): Quick and Align sit side by side in one row and buttons keep their size instead of stretching.",
     "Short panels tighten up: smaller headers, a compact rail that scrolls, and smaller quick buttons.",
