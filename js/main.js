@@ -13,7 +13,7 @@ window.onerror = function(msg, url, line, col, error) {
   return false;
 };
 
-// DopeTool main.js — v2.40.0
+// DopeTool main.js — v2.40.1
 
 // ---- DESIGN SYSTEM: icons, toasts, skeletons ----
 // One stroke icon set for the whole panel. In HTML, <i data-icon="name"></i>
@@ -2199,39 +2199,54 @@ function acLearnFromRow(inp) {
   var before = inp.getAttribute("data-orig") || "", after = inp.value;
   inp.setAttribute("data-orig", after);
   if (!acLastRoman || before === after) return;
-  var pairs = ruLearnFromEdit(before, after);
-  if (!pairs.length) return;
-  var inputs = document.querySelectorAll("#autoCapReviewList .acReviewInput"), others = 0;
-  pairs.forEach(function (p) {
-    for (var i = 0; i < inputs.length; i++) {
-      if (inputs[i] === inp) continue;
-      var v = acReplaceWord(inputs[i].value, p[0], p[1]);
-      if (v !== inputs[i].value) { inputs[i].value = v; inputs[i].setAttribute("data-orig", v); others++; }
-    }
-    acAddLearnedChip(p[0], p[1]);
-  });
-  acSyncReviewToSegments();
-  acProgress("Saved fix" + (pairs.length > 1 ? "es" : "") + ": " + pairs.map(function (p) { return p[0] + " → " + p[1]; }).join(", ") +
-    (others ? " — also fixed " + others + " other line" + (others > 1 ? "s" : "") : ""));
+  var pairs = ruEditPairs(before, after);
+  pairs.forEach(function (p) { acAddFixChip(p[0], p[1], false); });
 }
-function acAddLearnedChip(from, to) {
+// Apply a saved fix to every caption in the review list; returns how many changed.
+function acApplyFixToRows(from, to) {
+  var inputs = document.querySelectorAll("#autoCapReviewList .acReviewInput"), n = 0;
+  for (var i = 0; i < inputs.length; i++) {
+    var v = acReplaceWord(inputs[i].value, from, to);
+    if (v !== inputs[i].value) { inputs[i].value = v; inputs[i].setAttribute("data-orig", v); n++; }
+  }
+  acSyncReviewToSegments();
+  return n;
+}
+// A retyped word shows as a chip above the list. Pending: "Save" makes it a
+// spelling fix (and fixes the other captions), ✕ dismisses it — the edited
+// line keeps the change either way. Saved: ✕ forgets the fix again.
+function acAddFixChip(from, to, saved) {
   var bar = document.getElementById("acLearnedBar");
   if (!bar) return;
   var old = bar.querySelector('[data-from="' + from + '"]');
   if (old) old.parentNode.removeChild(old);
   var chip = document.createElement("span");
-  chip.className = "acLearnedChip";
+  chip.className = "acLearnedChip" + (saved ? " saved" : "");
   chip.setAttribute("data-from", from);
-  chip.innerText = from + " → " + to + " ";
+  var label = document.createElement("span");
+  label.textContent = from + " → " + to;
+  chip.appendChild(label);
+  function done() { if (chip.parentNode) chip.parentNode.removeChild(chip); if (!bar.children.length) bar.classList.add("hidden"); }
+  if (!saved) {
+    var save = document.createElement("button");
+    save.className = "acLearnedSave";
+    save.textContent = "Save";
+    save.title = "Save as a Roman Urdu spelling fix, used every time";
+    save.addEventListener("click", function () {
+      ruSaveFix(from, to);
+      var n = acApplyFixToRows(from, to);
+      acAddFixChip(from, to, true);
+      dtToast("Saved spelling: " + from + " → " + to + (n ? " — fixed " + n + " more line" + (n > 1 ? "s" : "") : ""), "ok");
+    });
+    chip.appendChild(save);
+  }
   var x = document.createElement("button");
   x.className = "acLearnedX";
-  x.title = "Forget this fix (it was a one-off correction)";
+  x.title = saved ? "Forget this spelling fix" : "Just this once — don't save";
   x.innerHTML = dtIcon("x", 10);
   x.addEventListener("click", function () {
-    ruForgetFix(from);
-    chip.parentNode.removeChild(chip);
-    if (!bar.children.length) bar.classList.add("hidden");
-    acProgress("Forgot fix: " + from + " → " + to);
+    if (saved) { ruForgetFix(from); dtToast("Forgot spelling: " + from + " → " + to, "info"); }
+    done();
   });
   chip.appendChild(x);
   bar.appendChild(chip);
@@ -2376,7 +2391,7 @@ function acApplyTranscript() {
   for (var i = 0; i < acSegments.length; i++) {
     if (i >= lines.length) continue;
     if (acLastRoman && lines.length === acSegments.length) {
-      ruLearnFromEdit(acSegments[i].text, lines[i]).forEach(function (p) { acAddLearnedChip(p[0], p[1]); });
+      ruEditPairs(acSegments[i].text, lines[i]).forEach(function (p) { acAddFixChip(p[0], p[1], false); });
     }
     acSegments[i].text = lines[i];
   }
@@ -2580,26 +2595,26 @@ function acRomanUrduFix(text) {
     .replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
 }
 
-// Learn from a Review edit: when a caption keeps its word count, every word
-// retyped as a different word (not just re-cased) becomes a spelling fix at
-// once. Common little words (ki/keh, ke, to…) are left alone because the
-// right spelling depends on the sentence. Returns the [wrong, right] pairs saved.
+// Words retyped in a Review edit: when a caption keeps its word count, each
+// word changed to a different word (not just re-cased) is a candidate fix.
+// Nothing is saved here — the editor confirms each one with Save. Common
+// little words (ki/keh, ke, to…) are skipped because the right spelling
+// depends on the sentence. Returns the [wrong, right] pairs.
 var RU_NO_LEARN = {};
 ("ki ke ka ko se to tou the thay main mein me mai hai hain par per ye yeh woh wo vo na nahi hi he bhi aur ya jo keh kay " +
  "a an the is are was to of in on at for and or but it i you we they").split(" ").forEach(function (w) { RU_NO_LEARN[w] = 1; });
-function ruLearnFromEdit(before, after) {
+function ruEditPairs(before, after) {
   var a = String(before || "").split(/\s+/).filter(Boolean), b = String(after || "").split(/\s+/).filter(Boolean);
   if (a.length !== b.length) return [];
-  var map = ruFixes(), saved = [];
+  var out = [];
   for (var j = 0; j < a.length; j++) {
     var x = ruKey(a[j]), y = b[j].toLowerCase().replace(/[^a-z']/g, "");
     if (!x || !y || x === y || x.length < 2 || RU_NO_LEARN[x]) continue;
-    map[x] = { to: y, n: 2, manual: true };
-    saved.push([x, y]);
+    out.push([x, y]);
   }
-  if (saved.length) ruSaveFixes(map);
-  return saved;
+  return out;
 }
+function ruSaveFix(x, y) { var map = ruFixes(); map[x] = { to: y, n: 2, manual: true }; ruSaveFixes(map); }
 function ruForgetFix(x) { var map = ruFixes(); delete map[x]; ruSaveFixes(map); }
 
 // Spelling list for the AI prompt (editors' fixes come first).
@@ -2814,7 +2829,7 @@ function autoCapRun() {
     if (prev) {
       prev.innerHTML = "";
       var keys = Object.keys(f).slice(0, 3);
-      if (!keys.length) prev.innerHTML = '<div class="setItem setItemHint">No spellings yet — retype a word in Review, or add them here.</div>';
+      if (!keys.length) prev.innerHTML = '<div class="setItem setItemHint">No spellings yet — tap Save on a retyped word in Review, or add them here.</div>';
       keys.forEach(function (k2, i) {
         if (i) { var d = document.createElement("div"); d.className = "setDivider"; prev.appendChild(d); }
         var row = document.createElement("div");

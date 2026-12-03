@@ -1,4 +1,7 @@
 {
+  "2.40.1": [
+    "Spelling fixes are no longer saved automatically. A word you retype in Review shows as a chip — tap Save to keep it as a Roman Urdu spelling fix (it is then fixed in the other captions too), or ✕ to leave it as a one-off. Your edit to that line stays either way."
+  ],
   "2.40.0": [
     "Review captions like CapCut: press Enter to split a caption at the cursor — the words after it become a new caption, timed from when that word is actually spoken.",
     "Backspace at the start of a caption joins it to the one above; Delete at the end joins the next one; the up/down arrows move between captions."
